@@ -131,6 +131,18 @@ void ApplyPresetOptions(Preset preset) {
 }
 
 [[nodiscard]] QString ThemePath(Preset preset, bool night) {
+	const auto palette = static_cast<Palette>(Options().palette());
+	if (palette != Palette::Style && !night) {
+		return u":/gui/Veil Lavender.tdesktop-theme"_q;
+	}
+	switch (palette) {
+	case Palette::Style: break;
+	case Palette::Lavender:
+	case Palette::Violet: return u":/gui/Veil Violet.tdesktop-theme"_q;
+	case Palette::Amoled: return u":/gui/Veil AMOLED.tdesktop-theme"_q;
+	case Palette::Midnight: return u":/gui/Veil Midnight.tdesktop-theme"_q;
+	case Palette::Sunset: return u":/gui/Veil Sunset.tdesktop-theme"_q;
+	}
 	switch (preset) {
 	case Preset::Windows: return night
 		? u":/gui/Windows Dark.tdesktop-theme"_q
@@ -168,6 +180,25 @@ void SwitchPreset(Preset preset) {
 		Core::App().settings().setNativeWindowFrame(false);
 		Core::App().saveSettingsDelayed();
 	}
+}
+
+void SwitchPalette(Palette palette) {
+	Options().setPalette(int(palette));
+
+	const auto night = (palette == Palette::Style)
+		? Window::Theme::IsNightMode()
+		: (palette != Palette::Lavender);
+	if (night == Window::Theme::IsNightMode()) {
+		ApplyTheme(CurrentPreset());
+		return;
+	}
+	// The system would switch the mode back.
+	if (Core::App().settings().systemDarkModeEnabled()) {
+		Core::App().settings().setSystemDarkModeEnabled(false);
+		Core::App().saveSettingsDelayed();
+	}
+	Window::Theme::ToggleNightMode(ThemePath(CurrentPreset(), night));
+	Window::Theme::KeepApplied();
 }
 
 void ApplyPresetTheme() {

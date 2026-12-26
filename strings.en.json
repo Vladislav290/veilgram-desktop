@@ -220,5 +220,18 @@
     "veil_speed_max": "Maximum",
     "veil_speed_desc": "How many connections files start with. Maximum uses more memory and can hurt a weak connection. Accounts without Premium are also limited by Telegram itself.",
     "veil_keep_deleted": "Keep messages deleted by others",
-    "veil_keep_deleted_desc": "They are marked with a bin and stay until you close the app. Self-destructing ones still disappear"
+    "veil_keep_deleted_desc": "They are marked with a bin and stay until you close the app. Self-destructing ones still disappear",
+    "veil_palette": "Theme",
+    "veil_palette_style": "Same as the style",
+    "veil_palette_lavender": "Lavender",
+    "veil_palette_violet": "Violet",
+    "veil_palette_amoled": "AMOLED",
+    "veil_palette_midnight": "Midnight",
+    "veil_palette_sunset": "Sunset",
+    "veil_palette_desc": "Lavender is light, the rest are dark. AMOLED has a pure black background. Applied at once, without a restart.",
+    "veil_capture": "Hide from recording",
+    "veil_capture_desc": "Screenshots, recordings and screen sharing do not see the windows of the app",
+    "veil_words": "Muted words",
+    "veil_words_desc": "Separated by commas, /regular expressions/ work too. New messages with them are covered with a spoiler",
+    "veil_words_label": "Hidden by a muted word"
 }

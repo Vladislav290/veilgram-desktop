@@ -437,6 +437,16 @@ void VeilPrivacy::setupContent(
 		fatr::veil_keep_deleted_desc,
 		options.keepDeletedValue(),
 		&Options::setKeepDeleted);
+	kept.toggle(
+		fatr::veil_capture,
+		fatr::veil_capture_desc,
+		options.hideFromCaptureValue(),
+		&Options::setHideFromCapture);
+	kept.input(
+		fatr::veil_words(),
+		fatr::veil_words_desc(),
+		options.mutedWords(),
+		[](QString value) { Current().setMutedWords(value); });
 
 	const auto links = std::make_shared<Ui::RadiobuttonGroup>(
 		options.linkMode());
@@ -890,6 +900,20 @@ void VeilLook::setupContent(
 		int(Veil::Preset::Material),
 		fatr::veil_style_material);
 	Describe(content, fatr::veil_style_desc);
+
+	const auto palette = std::make_shared<Ui::RadiobuttonGroup>(
+		options.palette());
+	palette->setChangedCallback([](int value) {
+		Veil::SwitchPalette(static_cast<Veil::Palette>(value));
+	});
+	auto colours = Card(content, fatr::veil_palette);
+	colours.radio(palette, 0, fatr::veil_palette_style);
+	colours.radio(palette, 1, fatr::veil_palette_lavender);
+	colours.radio(palette, 2, fatr::veil_palette_violet);
+	colours.radio(palette, 3, fatr::veil_palette_amoled);
+	colours.radio(palette, 4, fatr::veil_palette_midnight);
+	colours.radio(palette, 5, fatr::veil_palette_sunset);
+	Describe(content, fatr::veil_palette_desc);
 
 	auto presets = Card(content, fatr::veil_presets);
 	presets.button(fatr::veil_preset_minimal, [=] {

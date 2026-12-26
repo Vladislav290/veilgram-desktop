@@ -93,7 +93,7 @@ Add-Edit $embedded @'
 
 '@
 $old = '<file alias="Google Dark.tdesktop-theme">../../Google Dark.tdesktop-theme</file>'
-Add-Edit "$t\Resources\qrc\telegram\telegram.qrc" $old ((@($old) + @('Windows Light', 'Windows Dark', 'Mac Light', 'Mac Dark' | ForEach-Object { "<file alias=`"$_.tdesktop-theme`">../../$_.tdesktop-theme</file>" })) -join "`n    ")
+Add-Edit "$t\Resources\qrc\telegram\telegram.qrc" $old ((@($old) + @('Windows Light', 'Windows Dark', 'Mac Light', 'Mac Dark', 'Veil Lavender', 'Veil Violet', 'Veil AMOLED', 'Veil Midnight', 'Veil Sunset' | ForEach-Object { "<file alias=`"$_.tdesktop-theme`">../../$_.tdesktop-theme</file>" })) -join "`n    ")
 
 # The traffic lights of macOS and the Inter font, both live in lib_ui.
 $title = "$ui\platform\ui_platform_window_title.cpp"
@@ -305,16 +305,25 @@ Add-Sweep $download '\bkStartWaitedInSession\b' '(Veil::DownloadStartParts() * k
 Add-Sweep $download '\bkStartSessionsCount\b' 'Veil::DownloadStartSessions()' 3
 Add-Include "$s\storage\file_upload.cpp" 'storage/file_upload.h' $power
 Add-Edit "$s\storage\file_upload.cpp" 'callOnce(kUploadRequestInterval)' 'callOnce(Veil::UploadInterval())'
-Add-Edit "$s\core\application.cpp" "`t`tif (playing) {`n`t`t`tMTP::details::pause();" "`t`tif (playing && !Veil::InstantNetwork()) {`n`t`t`tMTP::details::pause();"
-Add-Edit "$s\core\application.cpp" "`tstyle::ShortAnimationPlaying(`n" "`tVeil::StartEnergy(appDeactivatedValue(), _lifetime);`n`n`tstyle::ShortAnimationPlaying(`n"
+Add-Edit "$s\core\application.cpp" "`t`tif (playing) {`n`t`t`tMTP::details::pause();" "`t`tif (Veil::InstantNetwork()) {`n`t`t`treturn;`n`t`t} else if (playing) {`n`t`t`tMTP::details::pause();"
+Add-Edit "$s\core\application.cpp" "`tstyle::ShortAnimationPlaying(`n" "`tVeil::StartEnergy(appDeactivatedValue(), _lifetime);`n`tVeil::StartCaptureGuard(_lifetime);`n`n`tstyle::ShortAnimationPlaying(`n"
 Add-Edit "$s\ui\power_saving.h" "`treturn ForceAll() || (Current() & flag);`n" "`t// Partial saving in Veilgram: everything decorative.`n`tif (FASettings::FASettings::getInstance().energyMode() == 1`n`t`t&& flag != kAnimations`n`t`t&& flag != kCalls) {`n`t`treturn true;`n`t}`n`treturn ForceAll() || (Current() & flag);`n"
 Add-Edit "$s\ui\power_saving.h" "[[nodiscard]] rpl::producer<> Changes();`n" "[[nodiscard]] rpl::producer<> Changes();`nvoid Refresh();`n"
 Add-Edit "$s\ui\power_saving.cpp" "rpl::producer<> Changes() {`n" "void Refresh() {`n`tEvents.fire({});`n}`n`nrpl::producer<> Changes() {`n"
+
+# Muted words and screen recording.
+$item = "$s\history\history_item.cpp"
+Add-Include $item 'history/history_item.h' '#include "fa/veil/veil_privacy.h"'
+Add-Edit $item "const auto textWithEntities = isBlocked ? _blockMsg : _originalMsg;`n`t`t`tsetText(textWithEntities);" "const auto textWithEntities = isBlocked`n`t`t`t`t? _blockMsg`n`t`t`t`t: out()`n`t`t`t`t? _originalMsg`n`t`t`t`t: Veil::CoverMutedWords(_originalMsg);`n`t`t`tsetText(textWithEntities);"
+Add-Edit $item "const auto textWithEntities = isBlocked ? _blockMsg : _originalMsg;`n`t`t`tsetText(_media" "const auto textWithEntities = isBlocked`n`t`t`t`t? _blockMsg`n`t`t`t`t: out()`n`t`t`t`t? _originalMsg`n`t`t`t`t: Veil::CoverMutedWords(_originalMsg);`n`t`t`tsetText(_media"
+Add-Include "$s\core\application.cpp" 'core/application.h' '#include "fa/veil/veil_privacy.h"'
 
 # Messages deleted by the other side.
 Add-Edit "$s\data\data_session.cpp" "#include `"fa/settings/fa_settings.h`"`n" "#include `"fa/settings/fa_settings.h`"`n$power`n"
 Add-Edit "$s\data\data_session.cpp" "`t`tif (list && i != list->end()) {`n`t`t`tconst auto history = i->second->history();`n`t`t`ttoDestroy" "`t`tif (list && i != list->end()) {`n`t`t`tif (Veil::KeepsDeleted(i->second)) {`n`t`t`t`tcontinue;`n`t`t`t}`n`t`t`tconst auto history = i->second->history();`n`t`t`ttoDestroy"
 Add-Edit "$s\data\data_session.cpp" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tif (Veil::KeepsDeleted(item)) {`n`t`t`t`tcontinue;`n`t`t`t}`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy"
+Add-Edit "$t\Resources\qrc\telegram\telegram.qrc" '<file alias="ru.json">../../langs/fa/ru.json</file>' "<file alias=`"ru.json`">../../langs/fa/ru.json</file>`n    <file alias=`"be.json`">../../langs/fa/be.json</file>"
+
 # Build files.
 Add-Sweep $cmake ' +fa/lastfm/[^\n]*\n' '' 7
 Add-Sweep $cmake ' +fa/settings_menu/sections/fa_lastfm\.(cpp|h)\n' '' 2

@@ -416,6 +416,8 @@ $options = @(
 	@('energyMode', 'int', '1'),
 	@('transferBoost', 'int', '1'),
 	@('keepDeleted', 'bool', 'false'),
+	@('hideFromCapture', 'bool', 'false'),
+	@('mutedWords', 'QString', 'QString()'),
 	@('hidePremiumBadges', 'bool', 'true'),
 	@('hideGiftButton', 'bool', 'true'),
 	@('hideTopBarAdmin', 'bool', 'true'),
@@ -435,6 +437,7 @@ $options = @(
 	@('enabledPlugins', 'QString', 'QString()'),
 	@('preset', 'int', '0'),
 	@('presetTheme', 'int', '-1'),
+	@('palette', 'int', '0'),
 	@('tor', 'bool', 'false'),
 	@('torTransport', 'int', '0'),
 	@('torBridges', 'QString', 'QString()')
@@ -470,7 +473,7 @@ Add-Edit $c $old ($old + $saves)
 $old = 'void FASettings::setTranslationProvider(int val) {'
 Add-Edit $c $old ($bodies + $old)
 $old = "`tvalidateRange(_translationProvider, 0, 3, static_cast<int>(TranslationProvider::Telegram));`n"
-Add-Edit $c $old ($old + "`tvalidateRange(_linkMode, 0, 2, 1);`n`tvalidateRange(_messageTextSize, 12, 18, 13);`n`tvalidateRange(_bubbleRadius, 6, 16, 8);`n`tvalidateRange(_cardRadius, 0, 28, 8);`n`tvalidateRange(_preset, 0, 2, 0);`n`tvalidateRange(_energyMode, 0, 2, 1);`n`tvalidateRange(_transferBoost, 0, 2, 1);`n`tvalidateRange(_torTransport, 0, 3, 0);`n`tvalidateRange(_listDensity, 0, 2, 1);`n")
+Add-Edit $c $old ($old + "`tvalidateRange(_linkMode, 0, 2, 1);`n`tvalidateRange(_messageTextSize, 12, 18, 13);`n`tvalidateRange(_bubbleRadius, 6, 16, 8);`n`tvalidateRange(_cardRadius, 0, 28, 8);`n`tvalidateRange(_preset, 0, 2, 0);`n`tvalidateRange(_palette, 0, 5, 0);`n`tvalidateRange(_energyMode, 0, 2, 1);`n`tvalidateRange(_transferBoost, 0, 2, 1);`n`tvalidateRange(_torTransport, 0, 3, 0);`n`tvalidateRange(_listDensity, 0, 2, 1);`n")
 
 # FAgram's own settings with other defaults.
 Add-Edit $h '_disableAutoUpdate = false;' '_disableAutoUpdate = true;'
@@ -480,15 +483,21 @@ Add-Edit $h '_disableGreetingSticker = false;' '_disableGreetingSticker = true;'
 # Strings. A key missing from a language file would be shown as is, so every file gets them.
 $langs = @(Get-ChildItem "$t\Resources\langs\fa" -Filter *.json)
 if (-not $langs) { throw 'language files not found, is the submodule checked out?' }
+# There is no Belarusian upstream: our texts are Belarusian, the rest is Russian.
+$be = "$t\Resources\langs\fa\be.json"
+if (-not (Test-Path $be)) {
+	Copy-Item "$t\Resources\langs\fa\ru.json" $be
+	$langs = @(Get-ChildItem "$t\Resources\langs\fa" -Filter *.json)
+}
 $texts = @{}
-foreach ($n in 'en', 'ru') {
+foreach ($n in 'en', 'ru', 'uk', 'be', 'de', 'es', 'fr') {
 	$lines = (Read-Text "$own\strings.$n.json").Trim().TrimStart('{').TrimEnd('}').Trim("`n")
 	$texts[$n] = $lines.TrimEnd() + ",`n"
 }
 foreach ($l in $langs) {
 	$title = [regex]::Match((Read-Text $l.FullName), '(?m)^    "fa_client_preferences": ".*",$').Value
 	if (-not $title) { throw "no fa_client_preferences in $($l.Name)" }
-	$text = if ($l.BaseName -eq 'ru') { $texts.ru } else { $texts.en }
+	$text = if ($texts[$l.BaseName]) { $texts[$l.BaseName] } else { $texts.en }
 	Add-Edit $l.FullName $title ($text + $title.Replace('FAgram', 'Veilgram'))
 }
 

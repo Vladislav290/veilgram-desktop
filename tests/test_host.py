@@ -151,6 +151,15 @@ def main():
     reminder = app.wait(lambda m: m["t"] == "do" and m["op"] == "send" and "чай" in m["a"]["text"], 9)["a"]
     assert reminder["dialog_id"] == 777
 
+    app.load(pathlib.Path(__file__).parent.parent / "plugins" / "cleanlinks.plugin")
+    for before, after in {
+        "смотри https://youtu.be/abc?si=XYZ&t=10.": "смотри https://youtu.be/abc?t=10.",
+        "https://shop.ru/a?id=5&utm_source=tg&utm_medium=x": "https://shop.ru/a?id=5",
+        "https://x.com/a/status/1?s=20&t=abc": "https://x.com/a/status/1",
+    }.items():
+        assert app.call("send", text=before, dialog_id=1)["text"] == after, before
+    for same in ("https://shop.ru/a?id=5&q=%D1%8F", "https://notx.com/?s=1&t=2", "без ссылок"):
+        assert app.call("send", text=same, dialog_id=1).get("text", same) == same, same
     app.load(plugin(folder, "tools", '''
 from base_plugin import *
 from client_utils import send_text, send_document, run_on_queue

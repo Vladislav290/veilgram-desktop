@@ -26,6 +26,17 @@ enum class Preset {
 	Material = 2,
 };
 
+// Veilgram's own colours, they work with every style.
+enum class Palette {
+	Style = 0, // The colours of the style itself.
+	Lavender = 1,
+	Violet = 2,
+	Amoled = 3,
+	Midnight = 4,
+	Sunset = 5,
+};
+void SwitchPalette(Palette palette);
+
 // The preset this launch has started with. A new one needs a restart,
 // because sizes and icons are filled only once.
 [[nodiscard]] Preset CurrentPreset();

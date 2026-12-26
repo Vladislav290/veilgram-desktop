@@ -86,7 +86,7 @@ $winLight = @{
 }
 New-Theme 'Windows Light' 'Google Day' 'f3f3f3' (Get-LightMap $winLight) @{
 	titleBg = '#f3f3f3'; titleBgActive = '#f3f3f3'; dialogsBgActive = '#ededed'; dialogsNameFgActive = '#1a1a1a'; msgInBg = '#ffffff'
-	msgOutBg = '#e9e3ff'; activeButtonFg = '#ffffff'; activeButtonFgOver = '#ffffff'; activeButtonSecondaryFg = '#d6ccff'; activeButtonSecondaryFgOver = '#d6ccff' filterInputInactiveBg = '#f6f6f6'; sideBarBg = '#f3f3f3'; sideBarBgActive = '#e6e6e6'; shadowFg = '#00000014'
+	msgOutBg = '#e9e3ff'; activeButtonFg = '#ffffff'; activeButtonFgOver = '#ffffff'; activeButtonSecondaryFg = '#d6ccff'; activeButtonSecondaryFgOver = '#d6ccff'; filterInputInactiveBg = '#f6f6f6'; sideBarBg = '#f3f3f3'; sideBarBgActive = '#e6e6e6'; shadowFg = '#00000014'
 }
 
 $macDark = @{
@@ -102,7 +102,7 @@ New-Theme 'Mac Dark' 'Google Dark' '161617' (Get-DarkMap $macDark) @{
 	dialogsUnreadBgMutedActive = '#ffffffb0'; dialogsVerifiedIconBgActive = '#ffffff'; dialogsVerifiedIconFgActive = '#0a6cde'; dialogsChatIconFgActive = '#ffffff'
 	dialogsUnreadBgMuted = '#636366'; dialogsUnreadFg = '#ffffff'; dialogsRippleBgActive = '#0a60c6'
 	msgFileOutBg = '#ffffff'; msgFileOutBgOver = '#ffffff'; historyFileOutIconFg = '#1f6feb'; msgWaveformOutActive = '#ffffff'; msgWaveformOutInactive = '#82b1f7'
-	msgOutDateFg = '#cfe2ff'; historyOutIconFg = '#ffffff'; msgOutReplyBarColor = '#ffffff'; msgOutServiceFg = '#ffffff'; historyLinkOutFg = '#d6e9ff' shadowFg = '#00000059'; sideBarBg = '#242426'; sideBarBgActive = '#38383a'; filterInputInactiveBg = '#323234'
+	msgOutDateFg = '#cfe2ff'; historyOutIconFg = '#ffffff'; msgOutReplyBarColor = '#ffffff'; msgOutServiceFg = '#ffffff'; historyLinkOutFg = '#d6e9ff'; shadowFg = '#00000059'; sideBarBg = '#242426'; sideBarBgActive = '#38383a'; filterInputInactiveBg = '#323234'
 }
 
 $macLight = @{
@@ -119,6 +119,47 @@ New-Theme 'Mac Light' 'Google Day' 'ffffff' (Get-LightMap $macLight) @{
 	msgOutDateFg = '#cfe5ff'; msgOutDateFgSelected = '#ffffff'; msgOutServiceFg = '#ffffff'; msgOutServiceFgSelected = '#ffffff'; msgOutReplyBarColor = '#ffffff'; msgOutReplyBarSelColor = '#ffffff'
 	historyOutIconFg = '#ffffff'; historyOutIconFgSelected = '#ffffff'; historyFileNameOutFg = '#ffffff'; historyFileNameOutFgSelected = '#ffffff'; mediaOutFg = '#cfe5ff'; mediaOutFgSelected = '#ffffff'
 	msgFileOutBg = '#ffffff'; msgFileOutBgOver = '#ffffff'; msgFileOutBgSelected = '#ffffff'; historyFileOutIconFg = '#007aff'; historyFileOutIconFgSelected = '#007aff'; historyFileOutRadialFg = '#007aff'
-	msgWaveformOutActive = '#ffffff'; msgWaveformOutActiveSelected = '#ffffff'; msgOutMonoFg = '#ffffff'; msgOutMonoFgSelected = '#ffffff'; historyCallArrowOutFg = '#ffffff' filterInputInactiveBg = '#eeeeef'; sideBarBg = '#ececee'; sideBarBgActive = '#dcdce0'; shadowFg = '#0000001a'
+	msgWaveformOutActive = '#ffffff'; msgWaveformOutActiveSelected = '#ffffff'; msgOutMonoFg = '#ffffff'; msgOutMonoFgSelected = '#ffffff'; historyCallArrowOutFg = '#ffffff'; filterInputInactiveBg = '#eeeeef'; sideBarBg = '#ececee'; sideBarBgActive = '#dcdce0'; shadowFg = '#0000001a'
 }
 
+# Veilgram's own palettes. They work with every style.
+function New-DarkTheme($file, $chat, $c, $onAccent, $extra = @{}) {
+	$keys = @{
+		titleBg = "#$($c.bg)"; titleBgActive = "#$($c.bg)"; titleFg = "#$($c.sub)"; titleFgActive = '#ffffff'
+		activeButtonFg = "#$onAccent"; activeButtonFgOver = "#$onAccent"; activeButtonSecondaryFg = "#$onAccent"; activeButtonSecondaryFgOver = "#$onAccent"
+		dialogsUnreadBgMuted = "#$($c.muted)"; dialogsUnreadFg = "#$onAccent"; filterInputInactiveBg = "#$($c.raised)"
+		msgFileOutBg = "#$($c.accentLight)"; msgFileOutBgOver = "#$($c.accentLight)"; historyFileOutIconFg = "#$($c.out)"
+		msgWaveformOutInactive = "#$($c.wave)"; shadowFg = '#ffffff12'; sideBarBg = "#$($c.side)"; sideBarBgActive = "#$($c.raisedOver)"
+	}
+	foreach ($key in $extra.Keys) { $keys[$key] = $extra[$key] }
+	New-Theme $file 'Google Dark' $chat (Get-DarkMap $c) $keys
+}
+New-DarkTheme 'Veil Violet' '15111f' @{
+	bg = '1a1626'; surface = '221d31'; raised = '272138'; raisedOver = '332b49'; selectedIn = '45396b'; border = '3a3152'; ripple = '2d2641'; side = '15111f'
+	active = '35294f'; out = '4a35a8'; outSelected = '5d46c6'; wave = '8a78d8'; muted = '675d80'; icon = 'cbc3de'; sub = 'a59bbd'; text = 'f5f1ff'
+	accent = 'b7a3ff'; accentDown = 'a08aec'; accentLight = 'd6caff'; accentDeep = '6b4eff'; green = '6fd08c'; red = 'ff7a85'
+} '1c1238'
+New-DarkTheme 'Veil AMOLED' '000000' @{
+	bg = '000000'; surface = '0c0b10'; raised = '141219'; raisedOver = '201d29'; selectedIn = '3a2f63'; border = '26222f'; ripple = '17151d'; side = '000000'
+	active = '1f1834'; out = '3a2a86'; outSelected = '4e3aa8'; wave = '7f6cd0'; muted = '5b5666'; icon = 'c6c2d0'; sub = '9893a6'; text = 'ffffff'
+	accent = 'b7a3ff'; accentDown = 'a08aec'; accentLight = 'd6caff'; accentDeep = '6b4eff'; green = '6fd08c'; red = 'ff7a85'
+} '1c1238'
+New-DarkTheme 'Veil Midnight' '0b1220' @{
+	bg = '0f1828'; surface = '152136'; raised = '1a2840'; raisedOver = '243552'; selectedIn = '27497a'; border = '2a3a57'; ripple = '1e2d47'; side = '0b1220'
+	active = '1d3558'; out = '1c4f94'; outSelected = '2c66b4'; wave = '6fa3e4'; muted = '56677f'; icon = 'bccadd'; sub = '93a5be'; text = 'f0f6ff'
+	accent = '7cc4ff'; accentDown = '5fabe8'; accentLight = 'c3e3ff'; accentDeep = '1f7ae0'; green = '66d19e'; red = 'ff7d7d'
+} '06223d'
+New-DarkTheme 'Veil Sunset' '1b1013' @{
+	bg = '21151a'; surface = '2b1c22'; raised = '32212a'; raisedOver = '412b36'; selectedIn = '6a3547'; border = '4a313d'; ripple = '392630'; side = '1b1013'
+	active = '4c2634'; out = '8e2f4d'; outSelected = 'a84363'; wave = 'e08fa6'; muted = '7a5d68'; icon = 'dfc6cd'; sub = 'bb9da7'; text = 'fff3f1'
+	accent = 'ffab91'; accentDown = 'ec9379'; accentLight = 'ffd5c7'; accentDeep = 'e5533d'; green = '7fd08f'; red = 'ff8087'
+} '431407'
+New-Theme 'Veil Lavender' 'Google Day' 'f1edfc' (Get-LightMap @{
+	bg = 'fcfaff'; surface = 'f5f1fd'; over = 'eee8fa'; ripple = 'e4dcf5'; title = 'f3effc'; soft = 'e2d8ff'; muted = 'b3aac8'; selectedIn = 'cabdf3'
+	outSelected = 'bba8f8'; waveOut = 'bcabf6'; text = '1d1730'; sub = '625a78'; border = 'd6cde8'
+	accent = '6546e8'; accentOver = '7356ee'; accentDown = '5236cc'; accentLight = 'b7a3ff'; green = '1b7f42'; red = 'c4314b'; redDown = 'a3243c'
+}) @{
+	titleBg = '#f3effc'; titleBgActive = '#f3effc'; dialogsBgActive = '#e2d8ff'; dialogsNameFgActive = '#1d1730'; msgInBg = '#ffffff'; msgOutBg = '#e2d8ff'
+	activeButtonFg = '#ffffff'; activeButtonFgOver = '#ffffff'; activeButtonSecondaryFg = '#e2d8ff'; activeButtonSecondaryFgOver = '#e2d8ff'
+	filterInputInactiveBg = '#f1ecfb'; sideBarBg = '#efe9fb'; sideBarBgActive = '#ded3f7'; shadowFg = '#1d173014'
+}

@@ -1,42 +1,48 @@
 <p align="center"><img src="docs/images/banner.svg" alt="Veilgram" width="100%"></p>
 
-[На русском](README.ru.md)
+**English** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-Veilgram is an unofficial Telegram client for Windows.
+Veilgram is an unofficial Telegram client for Windows: private, fast and open source. There is a [version for Android](https://github.com/Vladislav290/veilgram-android) too.
 
-<p align="center"><img src="docs/images/styles.svg" alt="Windows 11, macOS and Material 3 styles" width="100%"></p>
+<!-- screens -->
 
-## Features
-
-**Look**
-- Three styles: Windows 11 (default), macOS and Material 3. Each one has its own light and dark palette, font, corners, switches and title bar
-- Sizes of text, bubbles and the chat list
-- Hide what you don't use: gifts, premium badges, stories, menu items
-
-**Speed**
-- Files start with several connections at once, messages are not held back by animations
-- Partial and full energy saving, the app steps aside while it is in the background
-
-**Network**
-- Tor is built in, with obfs4, Snowflake and your own bridges. While it is on, the app has no other route out
-- Switches for everything that connects to third-party servers
+## What it does
 
 **Privacy**
-- Encrypted text in ordinary chats, [how it works](docs/ENCRYPTION.md)
-- Ghost mode: no read receipts, no online, no typing, silent story views
+- Ghost mode: no read receipts, no online, no typing, silent story views. Each one separately
+- Encrypted text in ordinary chats: agree on a phrase, and nobody else can read it, [how it works](docs/ENCRYPTION.md)
+- Tor is built in, with obfs4, Snowflake and your own bridges. While it is on, the app has no other route out
+- An invented device in the sessions list: name, system, language, time zone
+- Protection from lookup bots: shows what strangers see and closes it in one click
 - Exif and GPS are removed from pictures before sending
-- The device name and system that Telegram shows in the sessions list can be changed
+- Third-party servers (players, maps, mini apps, translators) are switched off one by one, with a list of allowed sites
+- The windows can be hidden from screenshots, recordings and screen sharing
+- No telemetry
+
+**Chats**
+- Messages deleted by others stay until you close the app
+- Muted words: messages with them are covered with a spoiler, regular expressions work too
+- Up to 10000 messages can be selected, forwarded and deleted at once
+- Extra things are hidden: gifts, Premium badges, stories, menu items
 
 **Assistant**
 - Connect Gemini, OpenAI, Claude, OpenRouter, a local Ollama or any server with the same API
-- It finds, reads, writes, edits and deletes messages on your request, and asks before every change. [Details](docs/ASSISTANT.md)
+- It finds, reads, writes, edits and deletes messages on your request and asks before every change. [Details](docs/ASSISTANT.md)
 
 **Plugins**
 - Runs exteraGram `.plugin` files, except the ones that change Android screens. [What works](docs/PLUGINS.md)
+- Included: auto-reply, typography, snippets, reminders, clean links
 
-**Other**
-- Up to 10000 messages can be selected, forwarded and deleted at once
-- No telemetry
+**Look**
+- Three styles: Windows 11, macOS and Material 3, with their own fonts, corners, switches and title bar
+- Themes Lavender, Violet, AMOLED, Midnight and Sunset for any style
+- Sizes of text, message corners and the chat list
+
+**Speed and battery**
+- Files start with one, four or eight connections, messages do not wait for animations
+- Partial and full energy saving, the app steps aside while it is in the background
+
+The settings are in Settings, at the top: Look, Privacy, Protection from lookup bots, Device, Tor, Assistant, Plugins. They are in seven languages and follow the language of Telegram. [The full catalogue and what other forks have](docs/FEATURES.md) (in Russian).
 
 ## Install
 
@@ -59,7 +65,7 @@ The first build takes about two and a half hours, later ones reuse the cache.
 | Part | Made with | Where |
 | --- | --- | --- |
 | Client | C++ and Qt on the open Telegram Desktop code | `patch.ps1`, `edits.ps1`, `src/` |
-| Styles | four own palettes, own switches, title bar and rounded lists | `src/fa/veil/veil_look.cpp`, `tools/make-themes.ps1` |
+| Styles | nine own palettes, own switches, title bar and rounded lists | `src/fa/veil/veil_look.cpp`, `tools/make-themes.ps1` |
 | Logo, icons, banners | drawn as vector shapes | `brand/`, `tools/render-icons.ps1`, `docs/images/` |
 | Encrypted chats | OpenSSL: scrypt, HMAC-SHA256, AES-256-GCM | `src/fa/veil/veil_crypt.cpp` |
 | Assistant | any chat/completions API with function calls | `src/fa/veil/veil_ai.cpp` |
@@ -74,6 +80,7 @@ Who did what:
 - Grok (xAI): build fixes
 
 Upstream projects and their copyrights are listed in [LEGAL](LEGAL).
+
 ## License
 
 GPLv3 with OpenSSL exception, see [LICENSE](LICENSE).

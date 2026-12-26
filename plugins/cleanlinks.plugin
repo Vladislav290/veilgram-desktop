@@ -1,0 +1,64 @@
+import re
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from ui.settings import Header, Switch
+
+__id__ = "cleanlinks"
+__name__ = "Чистые ссылки"
+__description__ = "Убирает из ссылок метки слежки перед отправкой"
+__author__ = "Veilgram"
+__version__ = "1.0"
+__category__ = "tools"
+
+LINK = re.compile(r"https?://[^\s<>\"«»]+")
+# Метки, которые ничего не меняют на странице.
+MARKS = re.compile(r"(utm_\w+|fbclid|gclid|gbraid|wbraid|dclid|yclid|ysclid|msclkid|twclid|ttclid|igsh|igshid|mc_eid|mc_cid|_openstat|mkt_tok|vero_id|oly_\w+_id)", re.I)
+# А эти значат слежку только на своих сайтах.
+SITES = {
+    "youtube.com": {"si", "pp", "feature"},
+    "youtu.be": {"si", "feature"},
+    "spotify.com": {"si", "context"},
+    "x.com": {"s", "t"},
+    "twitter.com": {"s", "t"},
+    "tiktok.com": {"_t", "_r", "is_from_webapp", "sender_device"},
+}
+
+
+def clean(link):
+    # Знак в конце предложения не часть адреса.
+    tail = re.search(r"[.,!?;:)\]]*$", link).group()
+    link = link[:len(link) - len(tail)]
+    try:
+        parts = urlsplit(link)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return link + tail
+    extra = next((marks for site, marks in SITES.items() if host == site or host.endswith("." + site)), set())
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    kept = [(key, value) for key, value in query if not MARKS.fullmatch(key) and key not in extra]
+    if len(kept) == len(query):
+        return link + tail
+    return urlunsplit(parts._replace(query=urlencode(kept))) + tail
+
+
+class CleanLinksPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook()
+
+    def create_settings(self):
+        return [
+            Header(text="Что чистить"),
+            Switch(key="on", text="Ссылки в сообщениях", default=True),
+        ]
+
+    def on_send_message_hook(self, account, params):
+        text = params.message or ""
+        # В оформленном тексте сдвинулись бы границы.
+        if not self.get_setting("on", True) or "://" not in text or params.entities:
+            return HookResult()
+        result = LINK.sub(lambda match: clean(match.group()), text)
+        if result == text:
+            return HookResult()
+        params.message = result
+        return HookResult(strategy=HookStrategy.MODIFY, params=params)
