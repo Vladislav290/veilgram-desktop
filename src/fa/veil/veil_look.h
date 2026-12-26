@@ -11,6 +11,7 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "ui/style/style_core.h"
 
 #include <QtCore/QString>
+#include <QtGui/QBrush>
 
 class QPainter;
 
@@ -76,8 +77,8 @@ void ApplyLook();
 void PaintChatRow(
 	QPainter &p,
 	const QRect &geometry,
-	const style::color &bg,
-	const style::color &listBg,
+	const QBrush &bg,
+	const QBrush &listBg,
 	bool active);
 [[nodiscard]] bool ChatRowRipple();
 

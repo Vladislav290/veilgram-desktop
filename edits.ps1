@@ -34,6 +34,7 @@ Add-Edit $theme 'IsNightMode() ? NightThemePath() : QString(),' 'IsNightMode() ?
 $embedded = "$s\window\themes\window_themes_embedded.cpp"
 Add-Edit $embedded "#include `"window/themes/window_themes_embedded.h`"`n" "#include `"window/themes/window_themes_embedded.h`"`n$look`n"
 Add-Edit $embedded "constexpr auto kDayBaseFile = `":/gui/Google Day.tdesktop-theme`"_cs;`nconstexpr auto kNightBaseFile = `":/gui/Google Dark.tdesktop-theme`"_cs;`n" ''
+Add-Edit $embedded "`t`tkNightBaseFile.utf16(),`n" "`t`tVeil::NightThemePath(),`n"
 Add-Edit $embedded '(dark ? kNightBaseFile : kDayBaseFile).utf16(),' '(dark ? Veil::NightThemePath() : Veil::DayThemePath()),'
 Add-Edit $embedded "std::vector<EmbeddedScheme> EmbeddedThemes() {`n" @'
 std::vector<EmbeddedScheme> EmbeddedThemes() {

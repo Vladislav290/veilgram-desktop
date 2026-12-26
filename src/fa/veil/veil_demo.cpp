@@ -22,6 +22,7 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "main/main_account.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
+#include "main/main_session_settings.h"
 #include "mtproto/mtproto_proxy_data.h"
 #include "window/themes/window_theme.h"
 #include "window/window_controller.h"

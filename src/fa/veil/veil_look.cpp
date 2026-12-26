@@ -408,8 +408,8 @@ bool PaintSwitch(
 void PaintChatRow(
 		QPainter &p,
 		const QRect &geometry,
-		const style::color &bg,
-		const style::color &listBg,
+		const QBrush &bg,
+		const QBrush &listBg,
 		bool active) {
 	p.fillRect(geometry, listBg);
 	if (bg == listBg) {
