@@ -1,46 +1,75 @@
-# Veilgram Desktop
+<p align="center"><img src="docs/images/banner.svg" alt="Veilgram" width="100%"></p>
 
-Two unofficial Windows builds with ghost mode and a telemetry block. GPLv3 with OpenSSL exception, as upstream.
+[На русском](README.ru.md)
 
-| Workflow | Base | Look |
-|---|---|---|
-| **Windows build (Material 3).** | [FAgram Desktop](https://github.com/fagramdesktop/fadesktop) 2.6.2 (Telegram Desktop 7.4.7) | Material 3 |
-| **Windows build.** | [Mercurygram Desktop](https://github.com/Mercurygram/mdesktop) v7.5.3.3 | regular |
+Veilgram is an unofficial Telegram client for Windows.
 
-Each workflow downloads a clean upstream tree, applies `patch-md3.ps1` or `patch.ps1` and builds a portable x64 zip.
+<p align="center"><img src="docs/images/styles.svg" alt="Windows 11, macOS and Material 3 styles" width="100%"></p>
+
+## Features
+
+**Look**
+- Three styles: Windows 11 (default), macOS and Material 3. Each one has its own light and dark palette, font, corners, switches and title bar
+- Sizes of text, bubbles and the chat list
+- Hide what you don't use: gifts, premium badges, stories, menu items
+
+**Network**
+- Tor is built in, with obfs4, Snowflake and your own bridges. While it is on, the app has no other route out
+- Switches for everything that connects to third-party servers
+
+**Privacy**
+- Encrypted text in ordinary chats, [how it works](docs/ENCRYPTION.md)
+- Ghost mode: no read receipts, no online, no typing, silent story views
+- Exif and GPS are removed from pictures before sending
+- The device name and system that Telegram shows in the sessions list can be changed
+
+**Assistant**
+- Connect Gemini, OpenAI, Claude, OpenRouter, a local Ollama or any server with the same API
+- It finds, reads, writes, edits and deletes messages on your request, and asks before every change. [Details](docs/ASSISTANT.md)
+
+**Plugins**
+- Runs exteraGram `.plugin` files, except the ones that change Android screens. [What works](docs/PLUGINS.md)
+
+**Other**
+- Up to 10000 messages can be selected, forwarded and deleted at once
+- No telemetry
+
+## Install
+
+Download the zip from [Releases](https://github.com/Vladislav290/veilgram-desktop/releases), unpack it anywhere and run `Veilgram.exe`. It keeps its data next to itself and doesn't touch Telegram Desktop.
+
+Windows 10 or 11, x64. The builds are not signed, so SmartScreen will ask the first time.
 
 ## Build
 
-1. Settings > Secrets and variables > Actions: add `APP_ID` and `APP_HASH` from https://my.telegram.org.
-2. Actions > **Windows build (Material 3).** > Run workflow.
-3. Take `veilgram-md3-windows-x64` from the finished run.
+1. Fork this repository.
+2. Get `api_id` and `api_hash` at [my.telegram.org](https://my.telegram.org) and add them as the `APP_ID` and `APP_HASH` secrets.
+3. Run the **Build** workflow.
 
-The first run is long, because it also builds the libraries. If it fails halfway, run it again: it continues from the cache.
+The first build takes about two and a half hours, later ones reuse the cache.
 
-## What the Material 3 build changes in FAgram
+`patch.ps1` puts the sources from this repository on top of the upstream tree, the workflow does it by itself.
 
-Settings > Veilgram Preferences:
+## How it is made
 
-- **Privacy.** Ghost mode. Third-party servers: media sent by bots as direct links, embedded players and maps, mini apps, Google and Yandex translators, peer-to-peer calls, the DNS fallback through Google and Cloudflare. Third-party links open, ask or are blocked. A list of allowed sites.
-- **Protection from lookup bots.** Shows what strangers see and closes it with one button (these are account settings, so they work on every device). The phone number is not given to bots and sites. Exif, GPS and previews are removed from JPEG and PNG, also when sent as files. Deletes all own messages in a public group.
-- **Device.** The device name, system version, system language and time zone that the app sends to Telegram. They are invented on the first launch and can be edited. The country, the city and the IP address are taken by the server from the connection, only a VPN or a proxy changes them.
-- **Look.** Presets, fast mode, message text size, corners of messages and cards, chat list density, what to hide, items of the side menu.
-- **Plugins.** Lua 5.4, see [plugins/README.md](plugins/README.md).
+| Part | Made with | Where |
+| --- | --- | --- |
+| Client | C++ and Qt on the open Telegram Desktop code | `patch.ps1`, `edits.ps1`, `src/` |
+| Styles | four own palettes, own switches, title bar and rounded lists | `src/fa/veil/veil_look.cpp`, `tools/make-themes.ps1` |
+| Logo, icons, banners | drawn as vector shapes | `brand/`, `tools/render-icons.ps1`, `docs/images/` |
+| Encrypted chats | OpenSSL: scrypt, HMAC-SHA256, AES-256-GCM | `src/fa/veil/veil_crypt.cpp` |
+| Assistant | any chat/completions API with function calls | `src/fa/veil/veil_ai.cpp` |
+| Plugins | Python 3.14 in a separate process | `host/`, `src/fa/veil/veil_plugins.cpp` |
+| Tor | Tor Expert Bundle 16.0.4 | `src/fa/veil/veil_tor.cpp` |
+| Builds | GitHub Actions, hashes of downloads are checked | `.github/` |
 
-Also:
+Who did what:
 
-- Up to 10000 messages can be selected, forwarded and deleted at once. They are sent in batches of 100, the server does not take more.
-- User ids are never sent to the third-party bot `tgdb_bot`, Last.fm is not asked about other people's profiles.
-- FAgram's updater is off, because it would replace this build with FAgram. New versions are built by hand.
-- Own data folder and app id, so it can run next to FAgram and Telegram Desktop.
+- [Vladislav](https://github.com/Vladislav290): idea, design decisions, testing
+- Claude (Anthropic): code, logo and design, documentation
+- Grok (xAI): build fixes
 
-Not covered by the third-party switches: payment pages, the TON wallet, proxies given by a domain name (it is looked up through Google and Cloudflare).
+Upstream projects and their copyrights are listed in [LEGAL](LEGAL).
+## License
 
-## Files
-
-- `md3/src` new C++ files, copied over `Telegram/SourceFiles`
-- `md3/prelude.lua` the Lua side of the plugin API, compiled into the app
-- `md3/strings.*.json` texts of the settings
-- `plugins` bundled plugins, they appear in the plugins folder on the first launch, turned off
-
-Lua is downloaded from lua.org during the build and checked against the published hash. MIT license.
+GPLv3 with OpenSSL exception, see [LICENSE](LICENSE).

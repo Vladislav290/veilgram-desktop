@@ -1,0 +1,30 @@
+Veilgram, an unofficial Telegram client for Windows.
+Copyright (c) 2026 Vladislav290 and contributors.
+
+Veilgram is a modified version of FAgram Desktop 2.6.2, which is a modified
+version of Telegram Desktop 7.4.7. The changes were made in December 2026.
+The notices of these projects follow.
+
+----------------------------------------------------------------------
+
+This file is part of FAgram Desktop,
+the unofficial Telegram client based on Telegram Desktop.
+
+Copyright (c) 2026 The FAgram Desktop Authors.
+
+FAgram Desktop is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+It is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+In addition, as a special exception, the copyright holders give permission
+to link the code of portions of this program with the OpenSSL library.
+
+More information about the FAgram project: https://t.me/FAgramDesktop
+
+Full license: https://github.com/fagramdesktop/fadesktop/blob/dev/LICENSE

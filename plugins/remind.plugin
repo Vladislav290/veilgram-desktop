@@ -1,0 +1,68 @@
+import re
+import time
+
+from android_utils import run_on_ui_thread
+from base_plugin import BasePlugin, HookResult, HookStrategy, MenuItemData, MenuItemType
+from client_utils import get_user_config, send_text
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Switch, Text
+
+__id__ = "remind"
+__name__ = "Напоминания"
+__description__ = "Напоминает через нужное время и пишет в Избранное"
+__author__ = "Veilgram"
+__version__ = "2.0"
+__category__ = "tools"
+
+UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "с": 1, "м": 60, "ч": 3600, "д": 86400}
+
+
+class RemindPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.running = True
+        self.add_on_send_message_hook()
+        self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.MESSAGE_CONTEXT_MENU, text="Напомнить через час",
+            on_click=lambda context: self.add("1h " + (context["message"].messageText or "сообщение"))))
+        self.check()
+
+    def on_plugin_unload(self):
+        self.running = False
+
+    def create_settings(self):
+        return [
+            Header(text="Напоминания"),
+            Switch(key="saved", text="Писать в Избранное", default=True),
+            Text(text=".remind 10m текст", subtext="Можно s, m, h, d или с, м, ч, д"),
+        ]
+
+    def add(self, text):
+        match = re.match(r"(\d+)\s*([smhdсмчд])\s+(.+)", text, re.S)
+        if not match:
+            BulletinHelper.show_error("Нужно так: .remind 10m текст")
+            return
+        entry = {"at": time.time() + int(match[1]) * UNITS[match[2]], "text": match[3]}
+        self.set_setting("list", self.get_setting("list", []) + [entry])
+        BulletinHelper.show_success(f"Напомню через {match[1]}{match[2]}")
+
+    def check(self):
+        if not self.running:
+            return
+        waiting = []
+        for entry in self.get_setting("list", []):
+            if entry["at"] > time.time():
+                waiting.append(entry)
+                continue
+            BulletinHelper.show_info("Напоминание: " + entry["text"])
+            if self.get_setting("saved", True):
+                send_text(get_user_config().getClientUserId(), "Напоминание: " + entry["text"])
+        if len(waiting) != len(self.get_setting("list", [])):
+            self.set_setting("list", waiting)
+        run_on_ui_thread(self.check, 5000)
+
+    def on_send_message_hook(self, account, params):
+        command, _, rest = (params.message or "").partition(" ")
+        if command != ".remind":
+            return HookResult()
+        self.add(rest)
+        return HookResult(strategy=HookStrategy.CANCEL)

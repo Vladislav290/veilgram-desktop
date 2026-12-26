@@ -1,0 +1,52 @@
+import time
+
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from client_utils import send_text
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Input, Text
+
+__id__ = "away"
+__name__ = "Автоответчик"
+__description__ = "Отвечает в личке, пока тебя нет. Каждому не чаще раза в час"
+__author__ = "Veilgram"
+__version__ = "2.0"
+__category__ = "chats"
+
+HOUR = 3600
+DEFAULT_REPLY = "Сейчас не у компьютера, отвечу позже"
+
+
+class AwayPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.answered = {}
+        self.add_on_send_message_hook()
+        self.add_hook("TL_updateNewMessage")
+
+    def create_settings(self):
+        return [
+            Header(text="Автоответчик"),
+            Input(key="reply", text="Текст ответа", default=DEFAULT_REPLY),
+            Text(text=".away включает и выключает, .away текст меняет ответ на один раз"),
+        ]
+
+    def on_send_message_hook(self, account, params):
+        command, _, text = (params.message or "").partition(" ")
+        if command != ".away":
+            return HookResult()
+        self.answered = {}
+        if self.get_setting("now") and not text:
+            self.set_setting("now", "")
+            BulletinHelper.show_info("Автоответчик выключен")
+        else:
+            self.set_setting("now", text or self.get_setting("reply", DEFAULT_REPLY))
+            BulletinHelper.show_info("Автоответчик включён")
+        return HookResult(strategy=HookStrategy.CANCEL)
+
+    def on_update_hook(self, update_name, account, update):
+        message, reply = update.message, self.get_setting("now")
+        user = message.from_id.user_id
+        if reply and not message.out and user == message.dialog_id:
+            if time.time() - self.answered.get(user, 0) > HOUR:
+                self.answered[user] = time.time()
+                send_text(user, reply, replyToMsg=message.id)
+        return HookResult()

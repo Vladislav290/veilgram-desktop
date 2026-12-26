@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Veilgram, a Telegram client for Windows">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B6CFF"/><stop offset=".55" stop-color="#5B3DF0"/><stop offset="1" stop-color="#34209E"/></linearGradient><linearGradient id="l" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E4DCFF"/></linearGradient><linearGradient id="r" x1="1" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset="1" stop-color="#C9BAFF" stop-opacity=".5"/></linearGradient></defs>
+<style>
+.a{animation:drift 14s ease-in-out infinite alternate}.b{animation:drift 18s ease-in-out infinite alternate-reverse}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-26px,14px)}}
+@media (prefers-reduced-motion:reduce){.a,.b{animation:none}}
+</style>
+<clipPath id="c"><rect width="1200" height="360" rx="36"/></clipPath>
+<g clip-path="url(#c)">
+<rect width="1200" height="360" fill="#17132A"/>
+<path class="a" d="M760 -40H1010L1180 420H840C900 300 830 120 760 -40Z" fill="#5B3DF0" opacity=".55"/>
+<path class="b" d="M1240 -40H1040C960 90 900 260 800 420H1000C1110 300 1200 130 1240 -40Z" fill="#8B6CFF" opacity=".38"/>
+<g transform="translate(72 92) scale(.344)"><rect width="512" height="512" rx="118" fill="url(#bg)"/><g transform="translate(0 -8)"><path fill="url(#r)" d="M398 128C408.500 128 415 138.800 410.300 148.200L296.500 375.800C279.800 409.200 232.200 409.200 215.500 375.800L201.200 347.200C196.600 338 196.800 327.100 201.700 318L292.400 149.500C299.400 136.300 313 128 328 128Z"/><path fill="url(#l)" d="M114 128C103.500 128 97 138.800 101.700 148.200L215.500 375.800C223.800 392.500 239.900 400.850 256 400.850C264 400.850 271.300 398.800 277.800 395L219.200 149.500C212.300 136.300 198.600 128 183.700 128Z"/></g></g>
+<text x="292" y="176" font-family="'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,sans-serif" font-size="84" font-weight="700" fill="#fff" letter-spacing="-2">Veilgram</text>
+<text x="296" y="226" font-family="'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,sans-serif" font-size="27" fill="#CFC6F5">Telegram for Windows with Tor, encrypted chats</text>
+<text x="296" y="262" font-family="'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,sans-serif" font-size="27" fill="#CFC6F5">and exteraGram plugins</text>
+</g>
+</svg>

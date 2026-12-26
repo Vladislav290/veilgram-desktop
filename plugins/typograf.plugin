@@ -1,0 +1,41 @@
+import re
+
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from ui.settings import Header, Switch
+
+__id__ = "typograf"
+__name__ = "Типограф"
+__description__ = "Правит кавычки, тире и лишние пробелы перед отправкой"
+__author__ = "Veilgram"
+__version__ = "2.0"
+__category__ = "tools"
+
+
+class TypografPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook()
+
+    def create_settings(self):
+        return [
+            Header(text="Что править"),
+            Switch(key="quotes", text="Кавычки «ёлочки»", default=True),
+            Switch(key="dashes", text="Тире вместо дефиса между словами", default=True),
+            Switch(key="spaces", text="Лишние пробелы", default=True),
+        ]
+
+    def on_send_message_hook(self, account, params):
+        text = params.message or ""
+        # Код, ссылки и оформленный текст не трогаем.
+        if "`" in text or "://" in text or params.entities:
+            return HookResult()
+        result = text
+        if self.get_setting("quotes", True) and result.count('"') % 2 == 0:
+            result = re.sub(r'"([^"]*)"', r"«\1»", result)
+        if self.get_setting("dashes", True):
+            result = re.sub(r"(?<=\S) --? (?=\S)", " — ", result)
+        if self.get_setting("spaces", True):
+            result = re.sub(r"[ \t]+([,.!?;:])", r"\1", re.sub(r"[ \t]+", " ", result))
+        if result == text:
+            return HookResult()
+        params.message = result
+        return HookResult(strategy=HookStrategy.MODIFY, params=params)

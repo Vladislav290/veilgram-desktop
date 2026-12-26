@@ -1,0 +1,53 @@
+from base_plugin import BasePlugin, HookResult, HookStrategy, MenuItemData, MenuItemType
+from ui.bulletin import BulletinHelper
+from ui.settings import Divider, Header, Text
+
+__id__ = "snippets"
+__name__ = "Заготовки"
+__description__ = "Хранит частые ответы и вставляет их по короткому имени"
+__author__ = "Veilgram"
+__version__ = "2.0"
+__category__ = "tools"
+
+CANCEL = HookResult(strategy=HookStrategy.CANCEL)
+
+
+class SnippetsPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook()
+        self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.MESSAGE_CONTEXT_MENU, text="Сохранить как заготовку",
+            on_click=self.save_message, icon="msg_saved"))
+
+    def create_settings(self):
+        rows = [Text(text="." + name, subtext=text) for name, text in sorted(self.all().items())]
+        return [Header(text="Сохранено"), *rows,
+                Divider(text=".save имя текст: запомнить\n.s имя: отправить\n.forget имя: удалить")]
+
+    def all(self):
+        return self.get_setting("list", {})
+
+    def store(self, name, text):
+        self.set_setting("list", {**self.all(), name: text}, reload_settings=True)
+        BulletinHelper.show_success(f"Отправить: .s {name}")
+
+    def save_message(self, context):
+        text, number = context["message"].messageText, 1
+        if text:
+            while f"t{number}" in self.all():
+                number += 1
+            self.store(f"t{number}", text)
+
+    def on_send_message_hook(self, account, params):
+        command, _, rest = (params.message or "").strip().partition(" ")
+        if command == ".s" and rest in self.all():
+            params.message = self.all()[rest]
+            return HookResult(strategy=HookStrategy.MODIFY, params=params)
+        if command == ".save" and " " in rest:
+            self.store(*rest.split(" ", 1))
+            return CANCEL
+        if command == ".forget" and rest in self.all():
+            self.set_setting("list", {k: v for k, v in self.all().items() if k != rest}, reload_settings=True)
+            BulletinHelper.show_info(f"Удалено: {rest}")
+            return CANCEL
+        return HookResult()
