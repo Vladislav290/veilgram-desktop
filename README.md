@@ -13,6 +13,10 @@ Veilgram is an unofficial Telegram client for Windows.
 - Sizes of text, bubbles and the chat list
 - Hide what you don't use: gifts, premium badges, stories, menu items
 
+**Speed**
+- Files start with several connections at once, messages are not held back by animations
+- Partial and full energy saving, the app steps aside while it is in the background
+
 **Network**
 - Tor is built in, with obfs4, Snowflake and your own bridges. While it is on, the app has no other route out
 - Switches for everything that connects to third-party servers

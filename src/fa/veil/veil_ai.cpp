@@ -22,6 +22,7 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "fa/settings/fa_settings.h"
 #include "fa/veil/veil_crypt.h"
 #include "fa/veil/veil_pages.h"
+#include "fa/veil/veil_power.h"
 #include "fa_lang_auto.h"
 #include "history/history.h"
 #include "history/history_item.h"
@@ -548,7 +549,7 @@ void Chat::execute(const Call &call, Done done) {
 				peer->owner().history(peer),
 				ids,
 				everyone);
-			peer->owner().processMessagesDeleted(peer->id, ids);
+			RemoveLocally(peer, ids);
 		}, done);
 	} else {
 		fail(u"unknown function"_q);

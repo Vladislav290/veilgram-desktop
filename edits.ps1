@@ -208,6 +208,20 @@ Add-Include "$s\api\api_editing.cpp" 'api/api_editing.h' $crypt
 Add-Edit "$s\api\api_editing.cpp" "`tconst auto text = textWithEntities.text;`n`tconst auto sentEntities = EntitiesToMTP(`n`t`tsession,`n`t`ttextWithEntities.entities,`n`t`tConvertOption::SkipLocal);`n`tconst auto media = item->media();`n" "`tconst auto sealed = Veil::Crypt::SealEdit(item, textWithEntities);`n`tconst auto text = sealed.text;`n`tconst auto sentEntities = EntitiesToMTP(`n`t`tsession,`n`t`tsealed.entities,`n`t`tConvertOption::SkipLocal);`n`tconst auto media = item->media();`n"
 Add-Edit "$s\history\history_item.cpp" "#include `"fa/settings/fa_settings.h`"`n" "#include `"fa/settings/fa_settings.h`"`n$crypt`n"
 Add-Edit "$s\history\history_item.cpp" "void HistoryItem::setText(TextWithEntities textWithEntities) {`n" @'
+void HistoryItem::veilMarkDeleted() {
+	const auto mark = QString::fromUtf8("\xF0\x9F\x97\x91 "); // U+1F5D1.
+	if (_text.text.startsWith(mark)) {
+		return;
+	}
+	auto text = _text;
+	for (auto &entity : text.entities) {
+		entity.shiftRight(int(mark.size()));
+	}
+	text.text = mark + text.text;
+	setTextValue(std::move(text), true);
+	invalidateChatListEntry();
+}
+
 void HistoryItem::veilRefreshText() {
 	if (Veil::Crypt::IsSealed(_text.text)) {
 		setText(base::take(_text));
@@ -220,7 +234,7 @@ void HistoryItem::setText(TextWithEntities textWithEntities) {
 	textWithEntities = Veil::Crypt::Open(this, std::move(textWithEntities));
 
 '@
-Add-Edit "$s\history\history_item.h" "`t[[nodiscard]] const TextWithEntities &originalText() const;`n" "`t[[nodiscard]] const TextWithEntities &originalText() const;`n`n`t// Opens a sealed text after the key of the chat has changed.`n`tvoid veilRefreshText();`n"
+Add-Edit "$s\history\history_item.h" "`t[[nodiscard]] const TextWithEntities &originalText() const;`n" "`t[[nodiscard]] const TextWithEntities &originalText() const;`n`n`t// Opens a sealed text after the key of the chat has changed.`n`tvoid veilRefreshText();`n`n`t// The other side has deleted it, the option to keep such ones is on.`n`tvoid veilMarkDeleted();`n"
 $preview = "$s\history\view\controls\history_view_webpage_processor.cpp"
 Add-Edit $preview "#include `"fa/settings/fa_settings.h`"`n" "#include `"fa/settings/fa_settings.h`"`n$crypt`n"
 Add-Edit $preview "`t`t&& _history->peer->amRestricted(ChatRestriction::EmbedLinks);`n" "`t`t&& (_history->peer->amRestricted(ChatRestriction::EmbedLinks)`n`t`t`t|| Veil::Crypt::Enabled(_history->peer));`n"
@@ -281,6 +295,26 @@ Add-Edit $open "`tif (document->isFaConfig() && media->loaded(true)) {`n" @'
 Add-Edit "$s\core\application.cpp" "`trefreshGlobalProxy(); // Depends on app settings being read.`n" "`trefreshGlobalProxy(); // Depends on app settings being read.`n`tVeil::Tor::Start();`n`tVeil::Demo::Prepare();`n"
 Add-Edit "$s\core\application.cpp" "`t_private->proxyRotation = nullptr;`n`t_domain->finish();`n" "`t_private->proxyRotation = nullptr;`n`t_domain->finish();`n`tVeil::Tor::Stop();`n"
 
+# Speed and energy.
+$power = '#include "fa/veil/veil_power.h"'
+$download = "$s\storage\download_manager_mtproto.cpp"
+Add-Include $download 'storage/download_manager_mtproto.h' $power
+Add-Edit $download "constexpr auto kStartWaitedInSession = 4 * kDownloadPartSize;`n" ''
+Add-Edit $download "constexpr auto kStartSessionsCount = 1;`n" ''
+Add-Sweep $download '\bkStartWaitedInSession\b' '(Veil::DownloadStartParts() * kDownloadPartSize)' 1
+Add-Sweep $download '\bkStartSessionsCount\b' 'Veil::DownloadStartSessions()' 3
+Add-Include "$s\storage\file_upload.cpp" 'storage/file_upload.h' $power
+Add-Edit "$s\storage\file_upload.cpp" 'callOnce(kUploadRequestInterval)' 'callOnce(Veil::UploadInterval())'
+Add-Edit "$s\core\application.cpp" "`t`tif (playing) {`n`t`t`tMTP::details::pause();" "`t`tif (playing && !Veil::InstantNetwork()) {`n`t`t`tMTP::details::pause();"
+Add-Edit "$s\core\application.cpp" "`tstyle::ShortAnimationPlaying(`n" "`tVeil::StartEnergy(appDeactivatedValue(), _lifetime);`n`n`tstyle::ShortAnimationPlaying(`n"
+Add-Edit "$s\ui\power_saving.h" "`treturn ForceAll() || (Current() & flag);`n" "`t// Partial saving in Veilgram: everything decorative.`n`tif (FASettings::FASettings::getInstance().energyMode() == 1`n`t`t&& flag != kAnimations`n`t`t&& flag != kCalls) {`n`t`treturn true;`n`t}`n`treturn ForceAll() || (Current() & flag);`n"
+Add-Edit "$s\ui\power_saving.h" "[[nodiscard]] rpl::producer<> Changes();`n" "[[nodiscard]] rpl::producer<> Changes();`nvoid Refresh();`n"
+Add-Edit "$s\ui\power_saving.cpp" "rpl::producer<> Changes() {`n" "void Refresh() {`n`tEvents.fire({});`n}`n`nrpl::producer<> Changes() {`n"
+
+# Messages deleted by the other side.
+Add-Edit "$s\data\data_session.cpp" "#include `"fa/settings/fa_settings.h`"`n" "#include `"fa/settings/fa_settings.h`"`n$power`n"
+Add-Edit "$s\data\data_session.cpp" "`t`tif (list && i != list->end()) {`n`t`t`tconst auto history = i->second->history();`n`t`t`ttoDestroy" "`t`tif (list && i != list->end()) {`n`t`t`tif (Veil::KeepsDeleted(i->second)) {`n`t`t`t`tcontinue;`n`t`t`t}`n`t`t`tconst auto history = i->second->history();`n`t`t`ttoDestroy"
+Add-Edit "$s\data\data_session.cpp" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tif (Veil::KeepsDeleted(item)) {`n`t`t`t`tcontinue;`n`t`t`t}`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy"
 # Build files.
 Add-Sweep $cmake ' +fa/lastfm/[^\n]*\n' '' 7
 Add-Sweep $cmake ' +fa/settings_menu/sections/fa_lastfm\.(cpp|h)\n' '' 2

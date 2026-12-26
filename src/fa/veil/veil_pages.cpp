@@ -431,6 +431,13 @@ void VeilPrivacy::setupContent(
 		options.ghostStoriesValue(),
 		&Options::setGhostStories);
 
+	auto kept = Card(content);
+	kept.toggle(
+		fatr::veil_keep_deleted,
+		fatr::veil_keep_deleted_desc,
+		options.keepDeletedValue(),
+		&Options::setKeepDeleted);
+
 	const auto links = std::make_shared<Ui::RadiobuttonGroup>(
 		options.linkMode());
 	links->setChangedCallback([](int value) {
@@ -894,13 +901,28 @@ void VeilLook::setupContent(
 		AskRestart(controller);
 	}, &st::menuIconShowAll);
 
-	auto speed = Card(content, fatr::veil_speed);
-	speed.toggle(
-		fatr::veil_fast_mode,
-		fatr::veil_fast_mode_desc,
-		options.fastModeValue(),
-		&Options::setFastMode);
+	const auto energy = std::make_shared<Ui::RadiobuttonGroup>(
+		options.energyMode());
+	energy->setChangedCallback([](int value) {
+		Current().setEnergyMode(value);
+	});
+	auto saving = Card(content, fatr::veil_energy);
+	saving.radio(energy, 0, fatr::veil_energy_off);
+	saving.radio(energy, 1, fatr::veil_energy_partial);
+	saving.radio(energy, 2, fatr::veil_energy_full);
+	Describe(content, fatr::veil_energy_desc);
 
+	const auto boost = std::make_shared<Ui::RadiobuttonGroup>(
+		options.transferBoost());
+	boost->setChangedCallback([=](int value) {
+		Current().setTransferBoost(value);
+		AskRestart(controller);
+	});
+	auto speed = Card(content, fatr::veil_speed);
+	speed.radio(boost, 0, fatr::veil_speed_normal);
+	speed.radio(boost, 1, fatr::veil_speed_fast);
+	speed.radio(boost, 2, fatr::veil_speed_max);
+	Describe(content, fatr::veil_speed_desc);
 	auto sizes = Card(content, fatr::veil_sizes);
 	sizes.slider(
 		fatr::veil_text_size,

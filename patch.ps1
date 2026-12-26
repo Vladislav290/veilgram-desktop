@@ -43,7 +43,7 @@ Add-Include "$s\data\data_saved_sublist.cpp" 'data/data_saved_sublist.h' $mg
 Add-Include "$s\media\player\media_player_listen_tracker.cpp" 'media/player/media_player_listen_tracker.h' $mg
 Add-Include "$s\calls\calls_call.cpp" 'calls/calls_call.h' $mg, $veil
 Add-Include "$s\chat_helpers\emoji_interactions.cpp" 'chat_helpers/emoji_interactions.h' $mg
-Add-Include "$s\core\application.cpp" 'core/application.h' $veil, $device, $plugins, $look, $tor, '#include "fa/veil/veil_demo.h"'
+Add-Include "$s\core\application.cpp" 'core/application.h' $veil, $device, $plugins, $look, $tor, '#include "fa/veil/veil_demo.h"', '#include "fa/veil/veil_power.h"'
 Add-Include "$s\core\core_settings.cpp" 'core/core_settings.h' $device
 Add-Include "$s\core\current_geo_location.cpp" 'core/current_geo_location.h' $veil
 Add-Include "$s\core\file_utilities.cpp" 'core/file_utilities.h' $veil
@@ -330,7 +330,7 @@ Add-Edit "$s\core\application.cpp" "`n`tstartMediaView();`n" "`n`tstartMediaView
 Add-Edit "$s\core\application.cpp" "`t_windowStack.clear();`n`tsetLastActiveWindow(nullptr);`n" "`tVeil::Plugins::Stop();`n`t_windowStack.clear();`n`tsetLastActiveWindow(nullptr);`n"
 
 # Speed.
-Add-Edit "$s\core\application.cpp" "`t`tsettings().ignoreBatterySavingValue()`n`t) | rpl::on_next([=](bool saving, bool ignore) {`n`t`tPowerSaving::SetForceAll(saving && !ignore);`n" "`t`tsettings().ignoreBatterySavingValue(),`n`t`tFASettings::FASettings::getInstance().fastModeValue()`n`t) | rpl::on_next([=](bool saving, bool ignore, bool fast) {`n`t`tPowerSaving::SetForceAll(fast || (saving && !ignore));`n"
+Add-Edit "$s\core\application.cpp" "`t`tsettings().ignoreBatterySavingValue()`n`t) | rpl::on_next([=](bool saving, bool ignore) {`n`t`tPowerSaving::SetForceAll(saving && !ignore);`n" "`t`tsettings().ignoreBatterySavingValue(),`n`t`tFASettings::FASettings::getInstance().energyModeValue()`n`t) | rpl::on_next([=](bool saving, bool ignore, int energy) {`n`t`tPowerSaving::SetForceAll((energy == int(Veil::Energy::Full))`n`t`t`t|| (saving && !ignore));`n"
 Add-Edit "$s\core\core_settings.h" "#else // Q_OS_MACOS`n`tbool _hardwareAcceleratedVideo = false;" "#else // Q_OS_MACOS`n`tbool _hardwareAcceleratedVideo = true;"
 Add-Edit "$s\history\history_widget.cpp" "constexpr auto kMessagesPerPage = 50;`n" "constexpr auto kMessagesPerPage = 100;`n"
 Add-Edit "$s\history\history_widget.cpp" 'constexpr auto kPreloadHeightsCount = 3;' 'constexpr auto kPreloadHeightsCount = 5;'
@@ -413,7 +413,9 @@ $options = @(
 	@('deviceTimezone', 'QString', 'QString()'),
 	@('blockPhoneSharing', 'bool', 'true'),
 	@('stripMetadata', 'bool', 'true'),
-	@('fastMode', 'bool', 'true'),
+	@('energyMode', 'int', '1'),
+	@('transferBoost', 'int', '1'),
+	@('keepDeleted', 'bool', 'false'),
 	@('hidePremiumBadges', 'bool', 'true'),
 	@('hideGiftButton', 'bool', 'true'),
 	@('hideTopBarAdmin', 'bool', 'true'),
@@ -468,7 +470,7 @@ Add-Edit $c $old ($old + $saves)
 $old = 'void FASettings::setTranslationProvider(int val) {'
 Add-Edit $c $old ($bodies + $old)
 $old = "`tvalidateRange(_translationProvider, 0, 3, static_cast<int>(TranslationProvider::Telegram));`n"
-Add-Edit $c $old ($old + "`tvalidateRange(_linkMode, 0, 2, 1);`n`tvalidateRange(_messageTextSize, 12, 18, 13);`n`tvalidateRange(_bubbleRadius, 6, 16, 8);`n`tvalidateRange(_cardRadius, 0, 28, 8);`n`tvalidateRange(_preset, 0, 2, 0);`n`tvalidateRange(_torTransport, 0, 3, 0);`n`tvalidateRange(_listDensity, 0, 2, 1);`n")
+Add-Edit $c $old ($old + "`tvalidateRange(_linkMode, 0, 2, 1);`n`tvalidateRange(_messageTextSize, 12, 18, 13);`n`tvalidateRange(_bubbleRadius, 6, 16, 8);`n`tvalidateRange(_cardRadius, 0, 28, 8);`n`tvalidateRange(_preset, 0, 2, 0);`n`tvalidateRange(_energyMode, 0, 2, 1);`n`tvalidateRange(_transferBoost, 0, 2, 1);`n`tvalidateRange(_torTransport, 0, 3, 0);`n`tvalidateRange(_listDensity, 0, 2, 1);`n")
 
 # FAgram's own settings with other defaults.
 Add-Edit $h '_disableAutoUpdate = false;' '_disableAutoUpdate = true;'

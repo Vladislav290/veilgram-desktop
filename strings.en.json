@@ -44,9 +44,7 @@
     "veil_presets": "What to show",
     "veil_preset_minimal": "Minimal",
     "veil_preset_full": "Everything visible",
-    "veil_speed": "Speed",
-    "veil_fast_mode": "Fast mode",
-    "veil_fast_mode_desc": "No animations and effects, everything opens at once. Also saves battery",
+    "veil_speed": "Transfer speed",
     "veil_sizes": "Sizes",
     "veil_text_size": "Message text: %1",
     "veil_bubble_radius": "Message corners: %1",
@@ -211,5 +209,16 @@
     "veil_ai_ask_edit": "Edit a message in %1:",
     "veil_ai_ask_delete": "Delete for me %1 messages in %2:",
     "veil_ai_ask_delete_all": "Delete for everyone %1 messages in %2:",
-    "veil_ai_ask_read": "Mark %1 as read"
+    "veil_ai_ask_read": "Mark %1 as read",
+    "veil_energy": "Energy saving",
+    "veil_energy_off": "Off",
+    "veil_energy_partial": "Partial",
+    "veil_energy_full": "Full",
+    "veil_energy_desc": "Partial stops animated stickers, emoji, backgrounds and effects, and lets Windows slow the app down while you are not using it. Full also turns off all animations of the interface. On battery saver Full turns on by itself.",
+    "veil_speed_normal": "Normal",
+    "veil_speed_fast": "Fast",
+    "veil_speed_max": "Maximum",
+    "veil_speed_desc": "How many connections files start with. Maximum uses more memory and can hurt a weak connection. Accounts without Premium are also limited by Telegram itself.",
+    "veil_keep_deleted": "Keep messages deleted by others",
+    "veil_keep_deleted_desc": "They are marked with a bin and stay until you close the app. Self-destructing ones still disappear"
 }
