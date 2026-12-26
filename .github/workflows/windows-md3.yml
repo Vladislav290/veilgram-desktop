@@ -244,6 +244,14 @@ jobs:
       # Release is optimized for speed, FAgram itself ships MinSizeRel.
       # The updater code is built, as in FAgram's own releases, but the patch
       # keeps it switched off: it would replace this build with FAgram.
+      # Without a Last.fm key, FAgram still defines an empty
+      # TDESKTOP_LASTFM_API_KEY, and fa_lastfm_config.h then fails to compile.
+      - name: Drop the empty Last.fm key definition.
+        shell: pwsh
+        run: |
+          python "$env:GITHUB_WORKSPACE/veil/.github/scripts/fix-lastfm-key.py" "$env:TBUILD/$env:REPO_NAME/Telegram/CMakeLists.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build Veilgram.
         env:
           APP_ID: ${{ secrets.APP_ID }}
