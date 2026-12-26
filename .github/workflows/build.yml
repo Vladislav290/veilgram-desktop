@@ -1,0 +1,348 @@
+name: Build
+
+# Builds Veilgram: FAgram Desktop 2.6.2 plus patch.ps1.
+# Needs repository secrets APP_ID and APP_HASH.
+# Derived from fagramdesktop/fadesktop .github/workflows/build-win-x64.yml.
+# Two jobs, because the libraries and the app do not fit into one 6 hour limit
+# on the first run. Later runs take the libraries from the cache.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM: fagramdesktop/fadesktop
+  # Tag 2.6.2.
+  UPSTREAM_COMMIT: fa6a4073b492d52389bfd62940159daaef55b73d
+  VERSION: 1.0.0
+  PYTHON_VERSION: 3.14.11
+  PYTHON_SHA256: 52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964
+  TOR_VERSION: 16.0.4
+  TOR_SHA256: a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9
+  PREPARE_PATH: Telegram/build/prepare/prepare.py
+
+jobs:
+  libraries:
+    name: Libraries
+    runs-on: windows-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Check the API keys.
+        shell: bash
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+        run: |
+          if ! [[ "$APP_ID" =~ ^[0-9]+$ ]] || ! [[ "$APP_HASH" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            echo "::error::Set the repository secrets APP_ID (digits) and APP_HASH (32 hex characters), see https://my.telegram.org"
+            exit 1
+          fi
+
+      - &dirs
+        name: Prepare directories.
+        run: |
+          if exist D:\ (
+            mkdir D:\TBuild\Libraries
+            mkdir D:\TBuild\ThirdParty
+            mklink /d %GITHUB_WORKSPACE%\TBuild D:\TBuild
+          ) else (
+            mkdir %userprofile%\TBuild\Libraries
+            mkdir %userprofile%\TBuild\ThirdParty
+            mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          )
+          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+          echo REPO_NAME=fadesktop>>%GITHUB_ENV%
+
+      - &clone
+        name: Clone FAgram.
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ env.UPSTREAM_COMMIT }}
+          submodules: recursive
+          path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+
+      - &disk
+        name: Free disk space.
+        shell: pwsh
+        run: pwsh -File "$env:TBUILD/$env:REPO_NAME/.github/scripts/free_disk_space_win.ps1"
+
+      - &pagefile
+        name: Set up the pagefile.
+        shell: pwsh
+        run: pwsh -File "$env:TBUILD/$env:REPO_NAME/.github/scripts/set_pagefile_win.ps1" -Size 16gb -Drive "C:"
+
+      - &paths
+        name: Set up the environment.
+        shell: bash
+        run: |
+          DOCPATH=$TBUILD/$REPO_NAME/docs/building-win.md
+          SDK="$(grep "SDK version" $DOCPATH | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          echo "SDK=$SDK" >> $GITHUB_ENV
+          VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          echo "VSINSTALL=$("$VSWHERE" -latest -property installationPath | tr -d '\r')" >> $GITHUB_ENV
+
+          sed -i '/CMAKE_${lang}_FLAGS_DEBUG_INIT/s/${_Zi}//' "$PROGRAMFILES"/CMake/share/cmake*/Modules/Platform/Windows-MSVC.cmake
+
+          for f in $PREPARE_PATH Telegram/build/qt_version.py Telegram/build/prepare/msvc.py cmake/external/angle/qt.cmake; do
+            sha256sum "$TBUILD/$REPO_NAME/$f" | awk '{ print $1 }' >> CACHE_KEY.txt
+          done
+          echo "$SDK" >> CACHE_KEY.txt
+          echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
+
+          git config --global user.email "you@example.com"
+          git config --global user.name "Sample"
+
+      - &cache_thirdparty
+        name: ThirdParty cache.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: md3-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: md3-third-party-${{ env.CACHE_KEY }}-
+
+      - &cache_libs
+        name: Libraries cache.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\*
+            !${{ env.LibrariesPath }}\cache_keys
+            !${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\*
+            !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: md3-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: md3-libs-${{ env.CACHE_KEY }}-
+
+      - &cache_qt
+        name: Qt cache.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\Qt*
+            ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: md3-qt-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: md3-qt-${{ env.CACHE_KEY }}-
+
+      - &heal
+        name: Drop the Qt cache key if Qt itself is missing.
+        shell: bash
+        run: |
+          if [ -d "$LibrariesPath/cache_keys" ] && ! ls "$LibrariesPath"/Qt-* 1> /dev/null 2>&1; then
+            rm -f "$LibrariesPath"/cache_keys/[qQ]t*
+          fi
+
+      - name: NuGet sources.
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
+
+      - name: Clone the fork files.
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          path: veil
+
+      # wallet-engine pins serde =1.0.229, which crates.io has yanked, and the
+      # tdesktop_rust stage resolves it anew with "cargo add". Build it from a
+      # pinned lock file instead, as upstream tdesktop does now: cargo accepts a
+      # yanked version that is already in the lock file. prepare.py is patched
+      # only here, after the cache key was computed, so the saved libraries stay
+      # usable and only tdesktop_rust is rebuilt.
+      - name: Pin the Rust dependencies of tdesktop_rust.
+        shell: pwsh
+        run: |
+          python "$env:GITHUB_WORKSPACE/veil/.github/scripts/fix-rust-lock.py" "$env:TBUILD/$env:REPO_NAME/Telegram/build/prepare/prepare.py"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($f in 'Cargo.toml', 'Cargo.lock') {
+            if (-not (Test-Path "$env:GITHUB_WORKSPACE/veil/.github/tdesktop-rust/$f")) {
+              Write-Host "::error::Missing .github/tdesktop-rust/$f"
+              exit 1
+            }
+          }
+
+      - name: Build the libraries.
+        run: |
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsall.bat" x64 %SDK% -vcvars_ver=14.44 || exit /b 1
+          set "Platform=x64"
+          cd %TBUILD%
+          set CARGO_INCREMENTAL=0
+          set SKIP_DUMPSYMS=1
+          %REPO_NAME%\Telegram\build\prepare\win.bat silent
+
+      - name: Clean up build intermediates.
+        shell: bash
+        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/Qt-*/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete || true
+
+      # Saved after a failure too: the next run continues from the last good stage.
+      - name: Save the ThirdParty cache.
+        if: ${{ always() && env.CACHE_KEY != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: md3-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
+
+      - name: Save the libraries cache.
+        if: ${{ always() && env.CACHE_KEY != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\*
+            !${{ env.LibrariesPath }}\cache_keys
+            !${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\*
+            !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: md3-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}
+
+      - name: Save the Qt cache.
+        if: ${{ always() && env.CACHE_KEY != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\Qt*
+            ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: md3-qt-${{ env.CACHE_KEY }}-${{ github.run_id }}
+
+  app:
+    name: Veilgram
+    needs: libraries
+    runs-on: windows-latest
+    timeout-minutes: 360
+    env:
+      PreferredToolArchitecture: x64
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - *dirs
+      - *clone
+
+      - name: Clone the fork patch.
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          path: veil
+
+      # TBUILD is a directory symlink (mklink /d above), so the patch gets the
+      # real folder behind it.
+      - name: Apply the patch.
+        shell: pwsh
+        run: |
+          $tbuild = (Get-Item -LiteralPath $env:TBUILD -Force).ResolveLinkTarget($true).FullName
+          "REAL_ROOT=$tbuild\$env:REPO_NAME" >> $env:GITHUB_ENV
+          ./veil/patch.ps1 -Root "$tbuild\$env:REPO_NAME"
+
+      - name: Test the plugin host.
+        shell: pwsh
+        run: |
+          python veil/tests/test_host.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - *disk
+      - *pagefile
+      - *paths
+      - *cache_thirdparty
+      - *cache_libs
+      - *cache_qt
+      - *heal
+
+      # Object files of the last run: only what has changed is compiled again.
+      - name: Object files cache.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\fadesktop\out
+          key: veil-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: veil-out-${{ env.CACHE_KEY }}-
+
+      - name: Mark the changed files.
+        shell: pwsh
+        run: ./veil/.github/scripts/changed.ps1 -Root $env:REAL_ROOT -Stage before
+
+      # Static Qt6Network needs dnsapi.lib.
+      - name: Link dnsapi.
+        shell: pwsh
+        run: |
+          python "$env:GITHUB_WORKSPACE/veil/.github/scripts/fix-dnsapi-link.py" "$env:TBUILD/$env:REPO_NAME/Telegram/CMakeLists.txt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # Release is optimized for speed, FAgram itself ships MinSizeRel.
+      # The updater is built, as in FAgram, but the patch keeps it off:
+      # it would replace this build with FAgram.
+      - name: Build Veilgram.
+        id: build
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+        run: |
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsall.bat" x64 %SDK% -vcvars_ver=14.44 || exit /b 1
+          set "Platform=x64"
+          cd %TBUILD%\%REPO_NAME%\Telegram
+          call configure.bat x64 ^
+          -D TDESKTOP_API_ID=%APP_ID% ^
+          -D TDESKTOP_API_HASH=%APP_HASH% ^
+          -D CMAKE_C_FLAGS="/WX-" ^
+          -D CMAKE_CXX_FLAGS="/WX-" ^
+          -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON || exit /b 1
+          set CARGO_INCREMENTAL=0
+          cmake --build ..\out --config Release --parallel 4 || exit /b 1
+
+      - name: Remember what was compiled.
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        shell: pwsh
+        run: ./veil/.github/scripts/changed.ps1 -Root $env:REAL_ROOT -Stage ${{ steps.build.outcome }}
+
+      - name: Save the object files.
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\fadesktop\out
+          key: veil-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
+
+      - name: Portable package.
+        shell: pwsh
+        run: ./veil/.github/scripts/package.ps1 -Build "$env:REAL_ROOT\out\Release"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: veilgram-windows-x64
+          path: package/
+
+      - name: Start it and take pictures.
+        shell: pwsh
+        run: ./veil/.github/scripts/pictures.ps1 -App stage/Veilgram -Out pictures
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: pictures/
+          if-no-files-found: ignore
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - name: Get the package.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} -n veilgram-windows-x64 -D package
+      - name: Publish.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd package && sha256sum *.zip > SHA256SUMS.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" package/* --title "Veilgram ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md"

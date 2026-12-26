@@ -1,0 +1,26 @@
+name: Import
+
+# Unpacks source.zip into the repository and removes the archive.
+on:
+  push:
+    branches: [main]
+    paths: [source.zip]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: |
+          mv source.zip /tmp/source.zip
+          git ls-files -z | grep -zv '^\.github/workflows/' | xargs -0 git rm -rq
+          unzip -qo /tmp/source.zip -x '.github/workflows/*'
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+          git add -A
+          printf 'Veilgram 1.0.0\n\nStyles, Tor, encrypted chats, plugins, assistant.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n' > /tmp/message
+          git commit -qF /tmp/message
+          git push
