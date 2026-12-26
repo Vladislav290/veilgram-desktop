@@ -223,9 +223,15 @@ jobs:
         with:
           path: veil
 
+      # TBUILD is a directory symlink (mklink /d above), and the Windows
+      # tar.exe that patch-md3.ps1 uses to unpack Lua refuses to extract
+      # through a symlink. Give the patch the real folder behind the symlink.
       - name: Apply the fork patch.
         shell: pwsh
-        run: ./veil/patch-md3.ps1 -Root "$env:TBUILD\$env:REPO_NAME"
+        run: |
+          $tbuild = (Get-Item -LiteralPath $env:TBUILD -Force).ResolveLinkTarget($true).FullName
+          Write-Host "Real TBuild folder: $tbuild"
+          ./veil/patch-md3.ps1 -Root "$tbuild\$env:REPO_NAME"
 
       - *disk
       - *pagefile
