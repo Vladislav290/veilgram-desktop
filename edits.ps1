@@ -329,6 +329,8 @@ Add-Edit "$t\Resources\qrc\telegram\telegram.qrc" '<file alias="ru.json">../../l
 Add-Sweep $cmake ' +fa/lastfm/[^\n]*\n' '' 7
 Add-Sweep $cmake ' +fa/settings_menu/sections/fa_lastfm\.(cpp|h)\n' '' 2
 Add-Edit $cmake 'PROPERTIES OUTPUT_NAME fagram)' 'PROPERTIES OUTPUT_NAME Veilgram)'
+# The common properties are set after the ones for Windows and would bring the old name back.
+Add-Edit $cmake 'OUTPUT_NAME ${output_name}' 'OUTPUT_NAME Veilgram'
 Add-Edit $cmake "    fa/settings_menu/fa_settings_menu.cpp`n" ("    fa/settings_menu/fa_settings_menu.cpp`n    fa/settings/veil_settings.h`n    fa/veil/veil_bundled.h`n" + (-join (Get-ChildItem "$own\src\fa\veil" -File | Sort-Object Name | ForEach-Object { "    fa/veil/$($_.Name)`n" })))
 Add-Sweep "$s\boxes\about_box.cpp" 'https://github\.com/fagramdesktop/fadesktop(/blob/master/LICENSE)?' $homePage 2
 Add-Edit "$s\core\application.cpp" 'https://fagramdesktop.github.io/fadesktop/changelog/' "$homePage/releases"
