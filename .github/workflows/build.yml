@@ -18,7 +18,6 @@ env:
   UPSTREAM: fagramdesktop/fadesktop
   # Tag 2.6.2.
   UPSTREAM_COMMIT: fa6a4073b492d52389bfd62940159daaef55b73d
-  VERSION: 1.0.0
   PYTHON_VERSION: 3.14.11
   PYTHON_SHA256: 52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964
   TOR_VERSION: 16.0.4
@@ -241,6 +240,7 @@ jobs:
       - name: Test the plugin host.
         shell: pwsh
         run: |
+          "VERSION=$((Get-Content veil/VERSION -Raw).Trim())" >> $env:GITHUB_ENV
           python veil/tests/test_host.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
