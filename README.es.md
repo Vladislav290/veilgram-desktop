@@ -4,7 +4,11 @@
 
 Veilgram es un cliente no oficial de Telegram para Windows: privado, rápido y de código abierto. También hay una [versión para Android](https://github.com/Vladislav290/veilgram-android).
 
-<!-- screens -->
+| Estilo Windows 11 | Estilo macOS, oscuro |
+| --- | --- |
+| ![Estilo Windows 11](docs/images/screen-windows.png) | ![Estilo macOS, oscuro](docs/images/screen-mac-dark.png) |
+| **Estilo y tema** | **Estilo macOS, ajustes** |
+| ![Estilo y tema](docs/images/screen-material-settings.png) | ![Estilo macOS, ajustes](docs/images/screen-mac-settings-dark.png) |
 
 ## Qué hace
 
