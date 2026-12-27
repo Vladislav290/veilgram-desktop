@@ -25,7 +25,7 @@ foreach ($mode in 'windows', 'windows-dark', 'mac', 'mac-dark', 'material', 'mat
 	$process = Start-Process $exe -ArgumentList '-workdir', "`"$data`"" -PassThru
 	Start-Sleep 9
 	$process.Refresh()
-	if ($process.HasExited) { "::error::$mode: closed with code $($process.ExitCode)"; $failed = $true; Get-Content "$data\log.txt" -Tail 30 -ErrorAction SilentlyContinue; continue }
+	if ($process.HasExited) { "::error::${mode}: closed with code $($process.ExitCode)"; $failed = $true; Get-Content "$data\log.txt" -Tail 30 -ErrorAction SilentlyContinue; continue }
 	$window = $process.MainWindowHandle
 	[void][Win]::MoveWindow($window, 10, 10, 1000, 700, $true)
 	[void][Win]::SetForegroundWindow($window)
