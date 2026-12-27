@@ -194,7 +194,19 @@ Add-Edit $cardsProfile 'Fa::LastFm::StripBioTag(value.text)' 'value.text'
 Add-Sweep $cardsProfile '(?s)::Ui::VerticalBlocks::Part MakeLastFmCard\(.*?\n\}\n' '' 1
 Add-Sweep "$s\fa\ui\md3\fa_profile_cards.h" '(?s)\[\[nodiscard\]\] ::Ui::VerticalBlocks::Part MakeLastFmCard\(.*?\);\n' '' 1
 Add-Sweep "$s\info\profile\info_profile_actions.cpp" '\t+_blocks\.add\(FAUi::MakeLastFmCard\([^\n]*\n' '' 1
-Add-Sweep "$s\fa\features\badges\badge_registry.cpp" '(?s)\(\{\n.*?\n\}\)' '()' 3
+$registry = "$s\fa\features\badges\badge_registry.cpp"
+Add-Include $registry 'fa/features/badges/badge_registry.h' '#include "fa/veil/veil_people.h"'
+Add-Sweep $registry '(?s)_fagramDevelopers\(\{\n.*?\n\}\)' '_fagramDevelopers({ Veil::kOwnerId })' 1
+Add-Sweep $registry '(?s)_fagramOfficialChannels\(\{\n.*?\n\}\)' '_fagramOfficialChannels()' 1
+Add-Sweep $registry '(?s)_fagramSupporters\(\{\n.*?\n\}\)' '_fagramSupporters({ Veil::kAdminId })' 1
+$helpers = "$s\fa\features\badges\badge_helpers.cpp"
+Add-Edit $helpers 'formatPopup(fatr::fa_fagram_developer_popup(fatr::now))' 'formatPopup(fatr::veil_badge_owner(fatr::now))'
+Add-Edit $helpers 'formatPopup(fatr::fa_fagram_supporter_popup(fatr::now))' 'formatPopup(fatr::veil_badge_admin(fatr::now))'
+$badge = "$s\info\profile\info_profile_badge.cpp"
+Add-Include $badge 'info/profile/info_profile_badge.h' '#include "fa/veil/veil_brand.h"'
+Add-Edit $badge "`t`tconst auto icon = (_content.badge == BadgeType::FAgramOfficial)`n`t`t`t? &st::infoFAgramOfficialBadge`n`t`t`t: &st::infoFAgramSupporterBadge;`n" "`t`tconst auto owner = (_content.badge == BadgeType::FAgramOfficial);`n`t`tconst auto size = Veil::BadgeSize(owner);`n"
+Add-Edit $badge "`t`t_view->resize(icon->width() + skip, icon->height());" "`t`t_view->resize(size.width() + skip, size.height());"
+Add-Edit $badge "`t`t`tif (_overrideSt) {`n`t`t`t`ticon->paint(p, skip, 0, badge->width(), _overrideSt->premiumFg->c);`n`t`t`t} else {`n`t`t`t`ticon->paint(p, skip, 0, badge->width());`n`t`t`t}" "`t`t`tVeil::PaintBadge(`n`t`t`t`tp,`n`t`t`t`tQRectF(QPointF(skip, 0.), QSizeF(size)),`n`t`t`t`towner);"
 
 # Encrypted chats.
 $api = "$s\apiwrap.cpp"
@@ -325,13 +337,85 @@ Add-Edit "$s\data\data_session.cpp" "`t`tif (list && i != list->end()) {`n`t`t`t
 Add-Edit "$s\data\data_session.cpp" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy" "`t`tif (const auto item = nonChannelMessage(messageId.v)) {`n`t`t`tif (Veil::KeepsDeleted(item)) {`n`t`t`t`tcontinue;`n`t`t`t}`n`t`t`tconst auto history = item->history();`n`t`t`ttoDestroy"
 Add-Edit "$t\Resources\qrc\telegram\telegram.qrc" '<file alias="ru.json">../../langs/fa/ru.json</file>' "<file alias=`"ru.json`">../../langs/fa/ru.json</file>`n    <file alias=`"be.json`">../../langs/fa/be.json</file>"
 
+# Cards behind the rows of every settings page in the Material style.
+$buttons = "$ui\widgets\buttons"
+Add-Edit "$buttons.h" "#include <cstddef>`n#include <memory>`n" "#include <QtGui/QPainterPath>`n`n#include <cstddef>`n#include <memory>`n#include <optional>`n"
+Add-Edit "$buttons.h" "class ToggleView;`n`nclass LinkButton : public AbstractButton {" "class ToggleView;`n`n// The shape of a row that stands on a card painted by its page, in the`n// coordinates of the row. Empty: the row paints its own background.`nvoid SetRowShapeMethod(`n`tFn<std::optional<QPainterPath>(const QWidget*)> method);`n`nclass LinkButton : public AbstractButton {"
+Add-Edit "$buttons.cpp" "namespace Ui {`nnamespace {`n`n[[nodiscard]] bool IsInsideCard(" "namespace Ui {`nnamespace {`n`nFn<std::optional<QPainterPath>(const QWidget*)> RowShapeMethod;`n`n[[nodiscard]] std::optional<QPainterPath> RowShape(const QWidget *row) {`n`treturn RowShapeMethod ? RowShapeMethod(row) : std::nullopt;`n}`n`n[[nodiscard]] bool IsInsideCard("
+Add-Edit "$buttons.cpp" "SettingsButton::~SettingsButton() = default;`n" "SettingsButton::~SettingsButton() = default;`n`nvoid SetRowShapeMethod(`n`t`tFn<std::optional<QPainterPath>(const QWidget*)> method) {`n`tRowShapeMethod = std::move(method);`n}`n"
+Add-Edit "$buttons.cpp" "`tif (IsInsideCard(this)) {`n`t`treturn;`n`t}`n`tconst auto color = over ? _st.textBgOver : _st.textBg;`n" "`tif (IsInsideCard(this)) {`n`t`treturn;`n`t} else if (const auto shape = RowShape(this)) {`n`t`tif (over) {`n`t`t`tPainterHighQualityEnabler hq(p);`n`t`t`tp.fillPath(*shape, _st.textBgOver->b);`n`t`t}`n`t`treturn;`n`t}`n`tconst auto color = over ? _st.textBgOver : _st.textBg;`n"
+Add-Edit "$buttons.cpp" "`treturn RippleAnimation::RectMask(size());`n}`n`nvoid SettingsButton::paintText(" "`tif (const auto shape = RowShape(this)) {`n`t`treturn RippleAnimation::MaskByDrawer(size(), false, [&](QPainter &p) {`n`t`t`tPainterHighQualityEnabler hq(p);`n`t`t`tp.fillPath(*shape, Qt::white);`n`t`t});`n`t}`n`treturn RippleAnimation::RectMask(size());`n}`n`nvoid SettingsButton::paintText("
+$divider = "$ui\widgets\box_content_divider"
+Add-Edit "$divider.h" "class BoxContentDivider : public Ui::RpWidget {" "// The divider keeps its place but is not painted.`nvoid SetDividerHiddenMethod(Fn<bool(const QWidget*)> method);`n`nclass BoxContentDivider : public Ui::RpWidget {"
+Add-Edit "$divider.cpp" "namespace Ui {`n`nBoxContentDivider::BoxContentDivider(" "namespace Ui {`nnamespace {`n`nFn<bool(const QWidget*)> HiddenMethod;`n`n} // namespace`n`nvoid SetDividerHiddenMethod(Fn<bool(const QWidget*)> method) {`n`tHiddenMethod = std::move(method);`n}`n`nBoxContentDivider::BoxContentDivider("
+Add-Edit "$divider.cpp" "`tQPainter p(this);`n`n`tp.fillRect(e->rect(), _st.bg);`n" "`tif (HiddenMethod && HiddenMethod(this)) {`n`t`treturn;`n`t}`n`tQPainter p(this);`n`n`tp.fillRect(e->rect(), _st.bg);`n"
+$check = "$ui\widgets\checkbox"
+Add-Edit "$check.h" "class ToggleView : public AbstractCheckView {" "// Paints simple switches instead of the usual ones.`nvoid SetTogglePaintMethod(`n`tFn<void(QPainter&, const QRectF&, float64)> method);`n`nclass ToggleView : public AbstractCheckView {"
+Add-Edit "$check.cpp" "void ToggleView::setStyle(const style::Toggle &st) {`n" "static Fn<void(QPainter&, const QRectF&, float64)> TogglePaintMethod;`n`nvoid SetTogglePaintMethod(`n`t`tFn<void(QPainter&, const QRectF&, float64)> method) {`n`tTogglePaintMethod = std::move(method);`n}`n`nvoid ToggleView::setStyle(const style::Toggle &st) {`n"
+Add-Edit "$check.cpp" "`tleft += _st->border;`n`ttop += _st->border;`n`n`tPainterHighQualityEnabler hq(p);`n`tauto toggled = currentAnimationValue();`n" "`tif (TogglePaintMethod && !_locked && !_st->xsize) {`n`t`tconst auto size = getSize();`n`t`tconst auto rect = style::rtlrect(`n`t`t`tleft,`n`t`t`ttop,`n`t`t`tsize.width(),`n`t`t`tsize.height(),`n`t`t`touterWidth);`n`t`tTogglePaintMethod(p, QRectF(rect), currentAnimationValue());`n`t`treturn;`n`t}`n`tleft += _st->border;`n`ttop += _st->border;`n`n`tPainterHighQualityEnabler hq(p);`n`tauto toggled = currentAnimationValue();`n"
+$common = "$s\settings\settings_common.cpp"
+Add-Include $common 'settings/settings_common.h' '#include "fa/veil/veil_cards.h"'
+Add-Edit $common ": _controller(controller) {`n}`n`nAbstractSection::~AbstractSection() = default;" ": _controller(controller) {`n`tVeil::SetupSectionCards(this);`n}`n`nAbstractSection::~AbstractSection() = default;"
+Add-Edit "$s\core\application.cpp" "`tFAIcons::InitIconPack();`n" "`tFAIcons::InitIconPack();`n`tVeil::StartCards();`n"
+
+# Our own icons: the drawings are replaced, the places stay.
+$iconCore = "$ui\style\style_core_icon"
+Add-Edit "$iconCore.h" "#include <vector>`n`nnamespace style {" "#include <QtCore/QByteArray>`n`n#include <vector>`n`nnamespace style {"
+Add-Edit "$iconCore.h" "`t~MonoIcon() {`n`t}`n" "`t~MonoIcon() {`n`t}`n`n`t[[nodiscard]] const IconMask *mask() const {`n`t`treturn _mask;`n`t}`n"
+Add-Edit "$iconCore.h" "`tint width() const;`n`tint height() const;`n`nprivate:`n`tvoid created();`n" "`tint width() const;`n`tint height() const;`n`n`t[[nodiscard]] const IconMask *singleMask() const {`n`t`treturn (_parts.size() == 1) ? _parts.front().mask() : nullptr;`n`t}`n`nprivate:`n`tvoid created();`n"
+Add-Edit "$iconCore.h" "`tIcon withPalette(const style::palette &palette) const;`n" "`tIcon withPalette(const style::palette &palette) const;`n`n`t[[nodiscard]] const IconMask *singleMask() const {`n`t`treturn _data ? _data->singleMask() : nullptr;`n`t}`n"
+Add-Edit "$iconCore.h" "void SetUseIconOverride(bool use);`n" "void SetUseIconOverride(bool use);`n`n// Another drawing for every icon made from the same file.`nvoid OverrideIconMask(const Icon &icon, QByteArray data);`n"
+Add-Edit "$iconCore.cpp" "bool UseIconOverride = false;`n" "bool UseIconOverride = false;`nbase::flat_map<const IconMask*, QByteArray> RuntimeMasks;`n"
+Add-Edit "$iconCore.cpp" "const uchar *IconMask::data() const {`n" "void OverrideIconMask(const Icon &icon, QByteArray data) {`n`tif (const auto mask = icon.singleMask()) {`n`t`tRuntimeMasks[mask] = std::move(data);`n`t}`n}`n`nconst uchar *IconMask::data() const {`n`tif (const auto i = RuntimeMasks.find(this); i != end(RuntimeMasks)) {`n`t`treturn reinterpret_cast<const uchar*>(i->second.constData());`n`t}`n"
+Add-Edit "$iconCore.cpp" "int IconMask::size() const {`n" "int IconMask::size() const {`n`tif (const auto i = RuntimeMasks.find(this); i != end(RuntimeMasks)) {`n`t`treturn int(i->second.size());`n`t}`n"
+
+# The QR code of the login.
+$brand = '#include "fa/veil/veil_brand.h"'
+$qr = "$s\intro\intro_qr.cpp"
+Add-Include $qr 'intro/intro_qr.h' $brand
+Add-Edit $qr "`t`tp.drawImage(QRect(QPoint(), qr.size()), qr);`n`t}`n`treturn result;" "`t`tp.drawImage(QRect(QPoint(), qr.size()), qr);`n`t}`n`treturn Veil::ColorizeQr(std::move(result));"
+Add-Edit $qr 'return QColor(87, 101, 26);' 'return QColor(0x5b, 0x3d, 0xf0);'
+Add-Edit $qr "`t`tconst auto radius = st::introQrBackgroundRadius;`n" ''
+Add-Edit $qr "`t`tp.setBrush(Qt::white);`n`t`tp.drawRoundedRect(`n`t`t`tqr.marginsAdded({ skip, skip, skip, skip }),`n`t`t`tradius,`n`t`t`tradius);" "`t`tVeil::PaintQrCard(p, qr.marginsAdded({ skip, skip, skip, skip }));"
+Add-Edit $qr "`t`tp.setBrush(QrActiveColor());`n`t`tp.setPen(Qt::NoPen);`n`t`tp.drawEllipse(QRect(QPoint(), size));`n`t`tst::introQrPlane.paintInCenter(p, QRect(QPoint(), size));" "`t`tVeil::PaintLogo(p, QRectF(QPointF(), QSizeF(size)), true);"
+
+# Our sessions in the list of devices.
+$sessions = "$s\settings\sections\settings_active_sessions.cpp"
+Add-Include $sessions 'settings/sections/settings_active_sessions.h' $brand, '#include "config.h"'
+Add-Edit $sessions "`tOther,`n};`n`nclass Row;" "`tOther,`n`tVeilgram,`n};`n`nclass Row;"
+Add-Edit $sessions "`tconst auto apiId = entry.apiId;`n" "`tconst auto apiId = entry.apiId;`n`tif (apiId == int(ApiId)) {`n`t`treturn DeviceType::Veilgram;`n`t}`n"
+Add-Edit $sessions "`t`tcase DeviceType::Other:`n`t`t`treturn { st::historyPeer4UserpicBg" "`t`tcase DeviceType::Other:`n`t`tcase DeviceType::Veilgram:`n`t`t`treturn { st::historyPeer4UserpicBg"
+Add-Edit $sessions "`tcase DeviceType::Other: return st::sessionIconOther;`n" "`tcase DeviceType::Other: return st::sessionIconOther;`n`tcase DeviceType::Veilgram: return st::sessionIconOther;`n"
+Add-Edit $sessions "`tif (IconBigForType(type)) {`n`t`treturn nullptr;" "`tif (type == DeviceType::Veilgram || IconBigForType(type)) {`n`t`treturn nullptr;"
+Add-Edit $sessions "`tIconForType(type).paintInCenter(p, rect);`n`tp.end();" "`tif (type == DeviceType::Veilgram) {`n`t`tVeil::PaintLogo(p, QRectF(rect), true);`n`t} else {`n`t`tIconForType(type).paintInCenter(p, rect);`n`t}`n`tp.end();"
+Add-Edit $sessions "`tif (const auto icon = IconBigForType(type)) {`n`t`ticon->paintInCenter(p, rect);" "`tif (type == DeviceType::Veilgram) {`n`t`tVeil::PaintLogo(p, QRectF(rect), true);`n`t} else if (const auto icon = IconBigForType(type)) {`n`t`ticon->paintInCenter(p, rect);"
+$auths = "$s\api\api_authorizations.cpp"
+Add-Include $auths 'api/api_authorizations.h' '#include "config.h"'
+Add-Edit $auths "`tconst auto appName = isDesktop`n`t`t? u`"FAgram Desktop%1`"_q" "`tconst auto appName = (apiId == int(ApiId))`n`t`t? u`"Veilgram`"_q`n`t`t: isDesktop`n`t`t? u`"Telegram Desktop%1`"_q"
+$private = "$s\mtproto\session_private.cpp"
+Add-Edit $private '#include "mtproto/session_private.h"' "#include `"mtproto/session_private.h`"`n`n#include `"fa/veil/veil_drawings.h`""
+Add-Sweep $private '(?s)\[\[nodiscard\]\] QString ComputeAppVersion\(\) \{\n.*?\n\}\n' "[[nodiscard]] QString ComputeAppVersion() {`n`treturn QString::fromLatin1(Veil::kVersion);`n}`n" 1
+
+# The panel: what only the owner sees in their own profile.
+$panel = '#include "fa/veil/veil_panel.h"'
+$values = "$s\info\profile\info_profile_values.cpp"
+Add-Include $values 'info/profile/info_profile_values.h' $panel
+Add-Edit $values "`t`t`tUpdateFlag::PhoneNumber) | rpl::to_empty`n`t) | rpl::map([=] {`n`t`treturn tr::marked(Ui::FormatPhone(user->phone()));" "`t`t`tUpdateFlag::PhoneNumber) | rpl::to_empty,`n`t`tVeil::Panel::PhoneChanges()`n`t) | rpl::map([=] {`n`t`treturn tr::marked(Veil::Panel::Phone(`n`t`t`tuser,`n`t`t`tUi::FormatPhone(user->phone())));"
+Add-Edit "$s\info\profile\info_profile_actions.cpp" "`t`t_blocks.add(makePersonalChannel(user));`n`t`t_blocks.addSeparator();`n" "`t`t_blocks.add(Veil::Panel::MakeProfileCard(user, _blocks.layout()));`n`t`t_blocks.add(makePersonalChannel(user));`n`t`t_blocks.addSeparator();`n"
+Add-Include "$s\info\profile\info_profile_actions.cpp" 'info/profile/info_profile_actions.h' $panel
+
+# Shared settings never carry anything personal, in both directions.
+$store = "$s\fa\settings\fa_settings.cpp"
+Add-Edit $store "QByteArray FASettings::exportSettingsJson() const {`n`tconst auto doc = QJsonDocument(saveToJson());" "[[nodiscard]] static QJsonObject WithoutPrivate(QJsonObject object) {`n`tfor (const auto key : {`n`t`t`t`"veil_device_invented`",`n`t`t`t`"veil_device_name`",`n`t`t`t`"veil_device_system`",`n`t`t`t`"veil_device_language`",`n`t`t`t`"veil_device_timezone`",`n`t`t`t`"veil_tor`",`n`t`t`t`"veil_tor_bridges`",`n`t`t`t`"veil_tor_country`",`n`t`t`t`"veil_allowed_domains`",`n`t`t`t`"veil_muted_words`",`n`t`t`t`"veil_enabled_plugins`",`n`t`t`t`"veil_panel_phone`",`n`t`t`t`"veil_panel_items`",`n`t`t}) {`n`t`tobject.remove(QLatin1String(key));`n`t}`n`treturn object;`n}`n`nQByteArray FASettings::exportSettingsJson() const {`n`tconst auto doc = QJsonDocument(WithoutPrivate(saveToJson()));"
+Add-Edit $store "`tif (doc.isObject()) {`n`t`tloadFromJson(doc.object());`n`t`tvalidate();`n`t`tsave();`n`t`treturn true;" "`tif (doc.isObject()) {`n`t`tloadFromJson(WithoutPrivate(doc.object()));`n`t`tvalidate();`n`t`tsave();`n`t`treturn true;"
+
 # Build files.
 Add-Sweep $cmake ' +fa/lastfm/[^\n]*\n' '' 7
 Add-Sweep $cmake ' +fa/settings_menu/sections/fa_lastfm\.(cpp|h)\n' '' 2
 Add-Edit $cmake 'PROPERTIES OUTPUT_NAME fagram)' 'PROPERTIES OUTPUT_NAME Veilgram)'
 # The common properties are set after the ones for Windows and would bring the old name back.
 Add-Edit $cmake 'OUTPUT_NAME ${output_name}' 'OUTPUT_NAME Veilgram'
-Add-Edit $cmake "    fa/settings_menu/fa_settings_menu.cpp`n" ("    fa/settings_menu/fa_settings_menu.cpp`n    fa/settings/veil_settings.h`n    fa/veil/veil_bundled.h`n" + (-join (Get-ChildItem "$own\src\fa\veil" -File | Sort-Object Name | ForEach-Object { "    fa/veil/$($_.Name)`n" })))
+Add-Edit $cmake "    fa/settings_menu/fa_settings_menu.cpp`n" ("    fa/settings_menu/fa_settings_menu.cpp`n    fa/settings/veil_settings.h`n    fa/veil/veil_bundled.h`n    fa/veil/veil_drawings.h`n" + (-join (Get-ChildItem "$own\src\fa\veil" -File | Sort-Object Name | ForEach-Object { "    fa/veil/$($_.Name)`n" })))
 Add-Sweep "$s\boxes\about_box.cpp" 'https://github\.com/fagramdesktop/fadesktop(/blob/master/LICENSE)?' $homePage 2
 Add-Edit "$s\core\application.cpp" 'https://fagramdesktop.github.io/fadesktop/changelog/' "$homePage/releases"
 

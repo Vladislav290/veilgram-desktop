@@ -233,5 +233,20 @@
     "veil_capture_desc": "Окна приложения не видны на скриншотах, в записи и в демонстрации экрана",
     "veil_words": "Стоп-слова",
     "veil_words_desc": "Через запятую, можно /регулярные выражения/. Новые сообщения с ними закрываются спойлером",
-    "veil_words_label": "Скрыто по стоп-слову"
+    "veil_words_label": "Скрыто по стоп-слову",
+    "veil_icons": "Иконки",
+    "veil_icons_duo": "Veilgram, двухцветные",
+    "veil_icons_line": "Veilgram, тонкие",
+    "veil_icons_bold": "Veilgram, жирные",
+    "veil_icons_default": "Стандартные",
+    "veil_country": "Страна",
+    "veil_country_any": "Любая",
+    "veil_country_desc": "Telegram и сайты видят адрес из этой страны, она же показывается в списке устройств. Работает через Tor и включает его.",
+    "veil_panel": "Панель",
+    "veil_panel_phone": "Показываемый номер",
+    "veil_panel_phone_desc": "Заменяет номер в твоём профиле. Пусто: настоящий",
+    "veil_panel_items": "Коллекция",
+    "veil_panel_only_you": "Это видишь только ты. Остальные видят профиль как есть.",
+    "veil_badge_owner": "**{item}** — владелец **Veilgram**.",
+    "veil_badge_admin": "**{item}** — администратор и разработчик **Veilgram**."
 }

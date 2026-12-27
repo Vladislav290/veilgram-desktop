@@ -14,6 +14,7 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "core/application.h"
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
+#include "countries/countries_instance.h"
 #include "data/data_channel.h"
 #include "fa/settings/fa_settings.h"
 #include "fa/ui/md3/fa_cards.h"
@@ -22,6 +23,7 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "fa/veil/veil_ai.h"
 #include "fa/veil/veil_device.h"
 #include "fa/veil/veil_look.h"
+#include "fa/veil/veil_panel.h"
 #include "fa/veil/veil_plugins.h"
 #include "fa/veil/veil_shield.h"
 #include "fa/veil/veil_tor.h"
@@ -388,6 +390,42 @@ void FillPlugins(
 	}
 	return QString();
 }
+
+[[nodiscard]] QString CountryTitle(const QString &code) {
+	return code.isEmpty()
+		? fatr::veil_country_any(fatr::now)
+		: Countries::Instance().countryNameByISO2(code);
+}
+
+// Countries where Tor has many exits.
+void ChooseCountry(not_null<Window::SessionController*> controller) {
+	const auto codes = QStringList{
+		QString(), u"DE"_q, u"NL"_q, u"US"_q, u"FR"_q, u"SE"_q, u"CH"_q,
+		u"AT"_q, u"PL"_q, u"FI"_q, u"RO"_q, u"GB"_q, u"CA"_q, u"CZ"_q,
+		u"NO"_q, u"LU"_q,
+	};
+	auto names = std::vector<QString>();
+	for (const auto &code : codes) {
+		names.push_back(CountryTitle(code));
+	}
+	const auto now = int(codes.indexOf(Current().torCountry()));
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		SingleChoiceBox(box, {
+			.title = fatr::veil_country(),
+			.options = names,
+			.initialSelection = std::max(now, 0),
+			.callback = [=](int index) {
+				Current().setTorCountry(codes[index]);
+				if (Veil::Tor::Enabled()) {
+					Veil::Tor::Restart();
+				} else if (index) {
+					Veil::Tor::SetEnabled(true);
+				}
+			},
+		});
+	}));
+}
+
 } // namespace
 
 // Privacy.
@@ -697,6 +735,10 @@ void VeilDevice::setupContent(
 	}, &st::menuIconRestore);
 
 	auto region = Card(content, fatr::veil_device_region);
+	region.row(
+		fatr::veil_country(),
+		options.torCountryValue() | rpl::map(CountryTitle),
+		[=] { ChooseCountry(controller); });
 	region.button(fatr::veil_device_proxy, [=] {
 		ProxiesBoxController::Show(controller);
 	});
@@ -825,7 +867,12 @@ void VeilTor::setupContent(
 		Veil::Tor::StatusValue() | rpl::map(TorStatusText),
 		options.torValue(),
 		[](bool enabled) { Veil::Tor::SetEnabled(enabled); });
+	main.row(
+		fatr::veil_country(),
+		options.torCountryValue() | rpl::map(CountryTitle),
+		[=] { ChooseCountry(controller); });
 	Describe(content, fatr::veil_tor_desc);
+	Describe(content, fatr::veil_country_desc);
 
 	using Transport = Veil::Tor::Transport;
 	const auto transport = std::make_shared<Ui::RadiobuttonGroup>(
@@ -914,6 +961,18 @@ void VeilLook::setupContent(
 	colours.radio(palette, 4, fatr::veil_palette_midnight);
 	colours.radio(palette, 5, fatr::veil_palette_sunset);
 	Describe(content, fatr::veil_palette_desc);
+
+	const auto icons = std::make_shared<Ui::RadiobuttonGroup>(
+		options.iconPack());
+	icons->setChangedCallback([=](int value) {
+		Current().setIconPack(value);
+		AskRestart(controller);
+	});
+	auto pack = Card(content, fatr::veil_icons);
+	pack.radio(icons, 1, fatr::veil_icons_duo);
+	pack.radio(icons, 2, fatr::veil_icons_line);
+	pack.radio(icons, 3, fatr::veil_icons_bold);
+	pack.radio(icons, 0, fatr::veil_icons_default);
 
 	auto presets = Card(content, fatr::veil_presets);
 	presets.button(fatr::veil_preset_minimal, [=] {
@@ -1032,6 +1091,66 @@ void VeilLook::setupContent(
 		&Options::setMenuWallet);
 	Describe(content, fatr::veil_menu_desc);
 
+	Ui::ResizeFitChild(this, content);
+}
+
+// The panel.
+
+VeilPanel::VeilPanel(
+	QWidget *parent,
+	not_null<Window::SessionController*> controller)
+: Section(parent, controller) {
+	setupContent(controller);
+}
+
+rpl::producer<QString> VeilPanel::title() {
+	return fatr::veil_panel();
+}
+
+void VeilPanel::setupContent(
+		not_null<Window::SessionController*> controller) {
+	const auto content = Ui::CreateChild<Ui::VerticalLayout>(this);
+	Ui::AddSkip(content);
+	if (Veil::Panel::Allowed(&controller->session())) {
+		auto number = Card(content);
+		const auto field = number.input(
+			fatr::veil_panel_phone(),
+			fatr::veil_panel_phone_desc(),
+			Current().panelPhone(),
+			[](QString value) { Current().setPanelPhone(value); });
+		field->setMaxLength(kMaxDeviceField);
+
+		const auto items = Veil::Panel::Items();
+		::FA::Ui::AddModernSectionHeader(content, fatr::veil_panel_items());
+		for (auto i = 0; i != Veil::Panel::DesignsCount(); ++i) {
+			const auto was = ranges::find(items, i, &Veil::Panel::Item::design);
+			const auto shown = (was != end(items));
+			const auto value = std::make_shared<int>(shown ? was->number : (i + 1));
+			const auto on = std::make_shared<bool>(shown);
+			auto card = Card(content);
+			card.toggle(
+				rpl::single(Veil::Panel::DesignName(i)),
+				rpl::single(QString()),
+				rpl::single(shown),
+				[=](bool enabled) {
+					*on = enabled;
+					Veil::Panel::SetItem(i, enabled
+						? std::make_optional(*value)
+						: std::nullopt);
+				});
+			card.input(
+				rpl::single(u"#"_q),
+				nullptr,
+				QString::number(*value),
+				[=](QString text) {
+					*value = std::max(text.toInt(), 1);
+					if (*on) {
+						Veil::Panel::SetItem(i, *value);
+					}
+				});
+		}
+		Describe(content, fatr::veil_panel_only_you);
+	}
 	Ui::ResizeFitChild(this, content);
 }
 

@@ -233,5 +233,20 @@
     "veil_capture_desc": "Auf Bildschirmfotos, in Aufnahmen und beim Teilen des Bildschirms sind die Fenster der App nicht zu sehen",
     "veil_words": "Stummgeschaltete Wörter",
     "veil_words_desc": "Mit Komma getrennt, auch /reguläre Ausdrücke/. Neue Nachrichten damit werden mit einem Spoiler verdeckt",
-    "veil_words_label": "Wegen eines stummgeschalteten Wortes verborgen"
+    "veil_words_label": "Wegen eines stummgeschalteten Wortes verborgen",
+    "veil_icons": "Symbole",
+    "veil_icons_duo": "Veilgram, zweifarbig",
+    "veil_icons_line": "Veilgram, dünn",
+    "veil_icons_bold": "Veilgram, fett",
+    "veil_icons_default": "Standard",
+    "veil_country": "Land",
+    "veil_country_any": "Beliebig",
+    "veil_country_desc": "Telegram und Websites sehen eine Adresse aus diesem Land, es steht auch in der Geräteliste. Läuft über Tor und schaltet es ein.",
+    "veil_panel": "Panel",
+    "veil_panel_phone": "Angezeigte Nummer",
+    "veil_panel_phone_desc": "Ersetzt die Nummer in deinem eigenen Profil. Leer: die echte",
+    "veil_panel_items": "Sammlung",
+    "veil_panel_only_you": "Das siehst nur du. Andere sehen dein Profil unverändert.",
+    "veil_badge_owner": "**{item}** ist Inhaber von **Veilgram**.",
+    "veil_badge_admin": "**{item}** entwickelt und betreut **Veilgram**."
 }

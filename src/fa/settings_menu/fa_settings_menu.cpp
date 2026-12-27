@@ -18,6 +18,7 @@ https://github.com/fagramdesktop/fadesktop/blob/dev/LEGAL
 #include "fa/settings_menu/sections/fa_logs.h"
 #include "fa/settings_menu/sections/fa_about.h"
 #include "fa/veil/veil_pages.h"
+#include "fa/veil/veil_panel.h"
 #include "fa/ui/md3/fa_cards.h"
 
 #include "fa_lang_auto.h"
@@ -159,6 +160,13 @@ namespace Settings {
 				::FA::Ui::AddCardDivider(card);
 			}
 		};
+    	if (Veil::Panel::Allowed(&controller->session())) {
+    		addSection(
+				fatr::veil_panel(),
+				VeilPanel::Id(),
+				&st::menuIconStar,
+				false);
+    	}
     	addSection(
 			fatr::veil_look(),
 			VeilLook::Id(),

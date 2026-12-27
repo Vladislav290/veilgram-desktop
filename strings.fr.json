@@ -233,5 +233,20 @@
     "veil_capture_desc": "Les fenêtres de l'application n'apparaissent ni sur les captures, ni dans les enregistrements, ni au partage d'écran",
     "veil_words": "Mots masqués",
     "veil_words_desc": "Séparés par des virgules, les /expressions régulières/ marchent aussi. Les nouveaux messages qui les contiennent sont couverts d'un spoiler",
-    "veil_words_label": "Masqué à cause d'un mot"
+    "veil_words_label": "Masqué à cause d'un mot",
+    "veil_icons": "Icônes",
+    "veil_icons_duo": "Veilgram, deux tons",
+    "veil_icons_line": "Veilgram, fines",
+    "veil_icons_bold": "Veilgram, épaisses",
+    "veil_icons_default": "Standard",
+    "veil_country": "Pays",
+    "veil_country_any": "Au choix",
+    "veil_country_desc": "Telegram et les sites voient une adresse de ce pays, il figure aussi dans la liste des appareils. Passe par Tor et l'active.",
+    "veil_panel": "Panneau",
+    "veil_panel_phone": "Numéro affiché",
+    "veil_panel_phone_desc": "Remplace ton numéro dans ton propre profil. Vide : le vrai",
+    "veil_panel_items": "Collection",
+    "veil_panel_only_you": "Toi seul le vois. Les autres voient ton profil tel quel.",
+    "veil_badge_owner": "**{item}** est propriétaire de **Veilgram**.",
+    "veil_badge_admin": "**{item}** développe et administre **Veilgram**."
 }

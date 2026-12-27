@@ -23,6 +23,8 @@ https://github.com/Vladislav290/veilgram-desktop/blob/main/LEGAL
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "settings/sections/settings_chat.h"
+#include "settings/sections/settings_notifications.h"
 #include "mtproto/mtproto_proxy_data.h"
 #include "window/themes/window_theme.h"
 #include "window/window_controller.h"
@@ -135,7 +137,13 @@ void Fill(not_null<Main::Session*> session) {
 		controller->showPeerHistory(main->peer);
 		if (Mode().contains(u"settings"_q)) {
 			base::call_delayed(1500, controller, [=] {
-				controller->showSettings(Settings::VeilLook::Id());
+				controller->showSettings(Mode().contains(u"chat"_q)
+					? Settings::ChatId()
+					: Mode().contains(u"notify"_q)
+					? Settings::NotificationsId()
+					: Mode().contains(u"devices"_q)
+					? Settings::VeilTor::Id()
+					: Settings::VeilLook::Id());
 			});
 		}
 	});

@@ -7,6 +7,7 @@ https://github.com/fagramdesktop/fadesktop/blob/dev/LEGAL
 */
 
 #include "fa/settings_menu/sections/fa_about.h"
+#include "fa/veil/veil_drawings.h"
 #include "fa/ui/md3/fa_cards.h"
 #include "fa/ui/md3/svg_assets.h"
 #include "fa/veil/veil_look.h"
@@ -127,7 +128,7 @@ AboutCardWidget::AboutCardWidget(QWidget *parent)
 	st::boxTitle)
 , _versionLabel(
 	this,
-	rpl::single(u"1.0.0"_q),
+	rpl::single(QString::fromLatin1(Veil::kVersion)),
 	st::boxDividerLabel)
 , _descLabel(
 	this,

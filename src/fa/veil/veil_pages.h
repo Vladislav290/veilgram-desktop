@@ -94,6 +94,19 @@ private:
 
 };
 
+class VeilPanel : public Section<VeilPanel> {
+public:
+	VeilPanel(
+		QWidget *parent,
+		not_null<Window::SessionController*> controller);
+
+	[[nodiscard]] rpl::producer<QString> title() override;
+
+private:
+	void setupContent(not_null<Window::SessionController*> controller);
+
+};
+
 class VeilPlugins : public Section<VeilPlugins> {
 public:
 	VeilPlugins(

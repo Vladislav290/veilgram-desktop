@@ -14,7 +14,7 @@ public static class Win {
 New-Item -ItemType Directory -Force $Out | Out-Null
 $exe = (Resolve-Path "$App\Veilgram.exe").Path
 $failed = $false
-foreach ($mode in 'windows', 'windows-dark', 'mac', 'mac-dark', 'material', 'material-dark', 'windows-settings', 'mac-settings-dark', 'material-settings') {
+foreach ($mode in 'windows', 'windows-dark', 'mac', 'mac-dark', 'material', 'material-dark', 'windows-settings', 'mac-settings-dark', 'material-settings', 'material-chat-settings-dark', 'material-notify-settings', 'material-devices-settings-dark') {
 	$data = New-Item -ItemType Directory -Force "$env:TEMP\veil-$mode"
 	New-Item -ItemType Directory -Force "$data\tdata" | Out-Null
 	$preset = switch -Regex ($mode) { '^windows' { 0 } '^mac' { 1 } default { 2 } }

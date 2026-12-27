@@ -233,5 +233,20 @@
     "veil_capture_desc": "Las ventanas de la aplicación no se ven en capturas, grabaciones ni al compartir la pantalla",
     "veil_words": "Palabras silenciadas",
     "veil_words_desc": "Separadas por comas, también /expresiones regulares/. Los mensajes nuevos con ellas se tapan con un spoiler",
-    "veil_words_label": "Oculto por una palabra silenciada"
+    "veil_words_label": "Oculto por una palabra silenciada",
+    "veil_icons": "Iconos",
+    "veil_icons_duo": "Veilgram, dos tonos",
+    "veil_icons_line": "Veilgram, finos",
+    "veil_icons_bold": "Veilgram, gruesos",
+    "veil_icons_default": "Estándar",
+    "veil_country": "País",
+    "veil_country_any": "Cualquiera",
+    "veil_country_desc": "Telegram y los sitios ven una dirección de este país, también aparece en la lista de dispositivos. Funciona con Tor y lo activa.",
+    "veil_panel": "Panel",
+    "veil_panel_phone": "Número mostrado",
+    "veil_panel_phone_desc": "Sustituye tu número en tu propio perfil. Vacío: el real",
+    "veil_panel_items": "Colección",
+    "veil_panel_only_you": "Solo tú lo ves. Los demás ven tu perfil tal como es.",
+    "veil_badge_owner": "**{item}** es propietario de **Veilgram**.",
+    "veil_badge_admin": "**{item}** desarrolla y administra **Veilgram**."
 }

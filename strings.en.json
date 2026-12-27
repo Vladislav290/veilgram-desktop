@@ -233,5 +233,20 @@
     "veil_capture_desc": "Screenshots, recordings and screen sharing do not see the windows of the app",
     "veil_words": "Muted words",
     "veil_words_desc": "Separated by commas, /regular expressions/ work too. New messages with them are covered with a spoiler",
-    "veil_words_label": "Hidden by a muted word"
+    "veil_words_label": "Hidden by a muted word",
+    "veil_icons": "Icons",
+    "veil_icons_duo": "Veilgram, two tones",
+    "veil_icons_line": "Veilgram, thin",
+    "veil_icons_bold": "Veilgram, bold",
+    "veil_icons_default": "Standard",
+    "veil_country": "Country",
+    "veil_country_any": "Any",
+    "veil_country_desc": "Telegram and sites see an address from this country, it is also shown in the list of devices. Works through Tor and turns it on.",
+    "veil_panel": "Panel",
+    "veil_panel_phone": "Shown number",
+    "veil_panel_phone_desc": "Replaces your number in your own profile. Empty: the real one",
+    "veil_panel_items": "Collection",
+    "veil_panel_only_you": "Only you see this. Other people see your profile as it is.",
+    "veil_badge_owner": "**{item}** owns **Veilgram**.",
+    "veil_badge_admin": "**{item}** develops and runs **Veilgram**."
 }

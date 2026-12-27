@@ -233,5 +233,20 @@
     "veil_capture_desc": "Вікон застосунку не видно на знімках екрана, у записі та під час демонстрації",
     "veil_words": "Стоп-слова",
     "veil_words_desc": "Через кому, можна /регулярні вирази/. Нові повідомлення з ними закриваються спойлером",
-    "veil_words_label": "Приховано за стоп-словом"
+    "veil_words_label": "Приховано за стоп-словом",
+    "veil_icons": "Іконки",
+    "veil_icons_duo": "Veilgram, двоколірні",
+    "veil_icons_line": "Veilgram, тонкі",
+    "veil_icons_bold": "Veilgram, жирні",
+    "veil_icons_default": "Стандартні",
+    "veil_country": "Країна",
+    "veil_country_any": "Будь-яка",
+    "veil_country_desc": "Telegram і сайти бачать адресу з цієї країни, вона ж показується у списку пристроїв. Працює через Tor і вмикає його.",
+    "veil_panel": "Панель",
+    "veil_panel_phone": "Показуваний номер",
+    "veil_panel_phone_desc": "Замінює номер у твоєму профілі. Порожньо: справжній",
+    "veil_panel_items": "Колекція",
+    "veil_panel_only_you": "Це бачиш лише ти. Інші бачать профіль як є.",
+    "veil_badge_owner": "**{item}** — власник **Veilgram**.",
+    "veil_badge_admin": "**{item}** — адміністратор і розробник **Veilgram**."
 }

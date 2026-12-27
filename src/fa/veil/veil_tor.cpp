@@ -216,6 +216,11 @@ bool Runner::writeConfig() {
 		u"__OwningControllerProcess %1"_q.arg(
 			QCoreApplication::applicationPid()),
 	};
+	if (const auto country = Options().torCountry(); country.size() == 2) {
+		// Sites and Telegram see an address from this country.
+		lines.push_back(u"ExitNodes {%1}"_q.arg(country.toLower()));
+		lines.push_back(u"StrictNodes 1"_q);
+	}
 	if (const auto bridges = Bridges(); !bridges.isEmpty()) {
 		// Relative: Tor splits this line by spaces.
 		lines.push_back(u"ClientTransportPlugin meek_lite,obfs4,webtunnel,"
