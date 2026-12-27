@@ -1,0 +1,62 @@
+name: Publish
+
+# Turns a finished Build into a release, so nothing has to be compiled again.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the Build run
+        default: '52045490752'
+        required: true
+      version:
+        description: Version
+        default: 1.0.0
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Get the build.
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ && "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          state=$(gh run view "$RUN" --json workflowName,conclusion,headBranch --jq '[.workflowName,.conclusion,.headBranch]|join(" ")')
+          [ "$state" = 'Build success main' ] || { echo "::error::This is not a good build: $state"; exit 1; }
+          gh run download "$RUN" -n veilgram-windows-x64 -D package
+          gh run download "$RUN" -n pictures -D pictures || true
+          cd package
+          unzip -tq "Veilgram-$VERSION-windows-x64.zip"
+          unzip -l "Veilgram-$VERSION-windows-x64.zip" | grep -q 'Veilgram/Veilgram.exe'
+          sha256sum *.zip | tee SHA256SUMS.txt
+
+      # They wait in a branch of their own, the good ones go to docs/images by hand.
+      - name: Keep the pictures.
+        if: ${{ hashFiles('pictures/*.png') != '' }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d); cp pictures/*.png "$dir"; cd "$dir"
+          git init -q -b pictures
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+          git add -A && git commit -qm "Pictures of $VERSION"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" pictures
+
+      - name: Publish.
+        run: |
+          set -euo pipefail
+          commit=$(gh run view "$RUN" --json headSha --jq .headSha)
+          gh release create "v$VERSION" package/*.zip package/SHA256SUMS.txt --target "$commit" --title "Veilgram $VERSION" --notes-file "docs/releases/$VERSION.md" --latest
